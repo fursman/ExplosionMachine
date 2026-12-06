@@ -125,11 +125,12 @@ function callCard(c) {
       con ? ` · ${c.venue}${c.closes ? ", closes " + fmtDate(c.closes) : ""}` : "",
       (c.news || []).some(n => n.effect === "undermines") ? h("span.flag", null, " · news against this call, see below") : null),
     pay,
-    h("div.cgrid", null,
-      h("div", null, h("div.nums", null, nums),
+    h("div.cmain", null, h("div.cfig", null,
+      h("div.nums", null, nums),
         h("p.since", null, open ? "Since the call: " : "Final: ", scoreText(c), con ? ` (${signed(c.ret, "%", 0)} on the stake) on the ${c.side} side, entered at ${pctText(c.entry)}` : `, from ${c.entry.toPrecision(5)}`,
-          open ? "" : ` · ${plural(c.days_held || 1, "day")} in play`)),
+          open ? "" : ` · ${plural(c.days_held || 1, "day")} in play`),
       h("div.chart", null, spark(c), h("p.cap", null, con ? "Yes price. Dot marks the call; violet line is our fair value." : `${c.instrument}${c.bench ? " against " + c.bench : ""}, 100 at the call; violet line is the expected move.`))),
+    h("div.cwhy", null,
     why(c.belief, "What we think"),
     row("In light of", (c.in_light_of || []).length ? h("ul", null, c.in_light_of.map(x => h("li", null, rich(x)))) : null),
     row("How it reaches the price", rich(c.mechanism)),
@@ -137,7 +138,7 @@ function callCard(c) {
     row("The market's side", rich(c.market_view)),
     row("How the view is expressed", rich(c.expression)),
     row("Wrong if", rich(c.wrong_if)),
-    !open ? row("Why it closed", rich(c.close_reason || "")) : null,
+    !open ? row("Why it closed", rich(c.close_reason || "")) : null)),
     h("details.more", null, h("summary", null, "Outside factors, contract rules and history"),
       row("Could swamp it", rich(c.external)), con && c.rules ? row("Resolves", c.rules) : null,
       (c.news || []).length ? row("News since", h("ul", null, c.news.slice(-8).reverse().map(n => { const u2 = safeUrl(n.url); return h("li", null, `${fmtDate(n.date)}, ${n.effect}: `, u2 ? h("a", { href: u2, target: "_blank", rel: "noopener noreferrer" }, n.title) : n.title); }))) : null,
@@ -177,6 +178,34 @@ function recentMove(n, days = 14) {
   return (n.evidence || []).find(e => e.from !== e.to && new Date(e.date + "T12:00:00").getTime() >= cut) || null;
 }
 
+// Two columns of even height: sections are dealt, in reading order, to whichever column is shorter.
+function twoCols(sections) {
+  const all = sections.flat(Infinity).filter(Boolean);
+  all.forEach((el, i) => { el.dataset.o = i; });
+  return h("div.cols.bal", { style: "margin-top:36px" }, h("div", null, all), h("div"));
+}
+function balanceCols(root = document) {
+  const wide = matchMedia("(min-width: 900px)").matches;
+  root.querySelectorAll(".cols.bal").forEach(c => {
+    const [L, R] = c.children;
+    const all = [...L.children, ...R.children].sort((x, y) => x.dataset.o - y.dataset.o);
+    R.replaceChildren(); L.replaceChildren(...all);
+    if (!wide || all.length < 2) return;
+    // Both columns are the same width, so each section's height is known once it sits in one of them.
+    // Try every split that keeps the first section on the left and pick the most even one.
+    const hgt = all.map(el => el.offsetHeight + 36);
+    const total = hgt.reduce((x, y) => x + y, 0);
+    let best = 0, bestGap = Infinity;
+    for (let mask = 0; mask < (1 << all.length); mask += 2) {    // bit i set: section i goes right; bit 0 stays clear
+      let right = 0;
+      for (let i = 1; i < all.length; i++) if (mask & (1 << i)) right += hgt[i];
+      const gap = Math.abs(total - 2 * right);
+      if (gap < bestGap) { bestGap = gap; best = mask; }
+    }
+    all.forEach((el, i) => { if (best & (1 << i)) R.append(el); });
+  });
+}
+
 // ---------- Brief
 function briefBody(d) {
   const a = d.analysis, items = d.items || {};
@@ -190,13 +219,13 @@ function briefBody(d) {
   if (st.audited) runBits.push(`${plural(st.audited.length, "node")} audited`);
   if (st.skimmed) runBits.push(`${st.skimmed} dropped titles skimmed, ${st.rescued || 0} rescued`);
 
-  const lede = h("section.lede", null,
+  const lede = h("section.lede.hero", null, h("div", null,
     h("div.meta", null, h("span.badge." + a.verdict, null, VERDICT[a.verdict] || a.verdict),
       h("span", null, (d.kind === "weekly" ? "Weekly review · " : d.kind === "audit" ? "Map audit · " : d.kind === "pulse" ? `Intraday update ${d.id.slice(11, 13)}:${d.id.slice(13)} · ` : "") + fmtDate(d.date))),
-    h("h1", null, a.headline), h("p.sum", null, rich(a.summary)),
-    why(a.so_what),
-    runBits.length ? h("p.run", null, runBits.join(" · ")) : null,
-    a.so_what ? h("p.run.key", null, h("i.keysw"), "Tinted blocks are commentary: the analyst's view of why something matters. Underlined terms open that part of the map.") : null);
+    h("h1", null, a.headline), h("p.sum", null, rich(a.summary))),
+    h("aside", null, why(a.so_what),
+      runBits.length ? h("p.run", null, runBits.join(" · ")) : null,
+      a.so_what ? h("p.run.key", null, h("i.keysw"), "Tinted blocks are commentary: the analyst's view of why something matters. Underlined terms open that part of the map.") : null));
 
   const lvChanged = u => { const n = BY[u.node], ev = n && (n.evidence || []).find(e => e.date === d.date && e.note === u.note); return ev && ev.from !== ev.to ? 0 : 1; };
   const nodeCard = u => {
@@ -244,18 +273,17 @@ function briefBody(d) {
     (e.near_term || []).length ? h("div.why", null, h("span.lab", null, "Should show up within 30 days"), h("ul", { style: "margin:2px 0 0;padding-left:18px" }, e.near_term.map(x => h("li", null, rich(x))))) : null,
     h("div.chips", null, (e.nodes || []).map(nodeBtn))));
 
-  const left = h("div", null,
-    events.length ? sec("Fresh events and what follows soon", events) : null,
-    sec("What moved", moved, "No node changed level. That is the usual result."),
+  const whatMoved = h("section", null, h("h2.h", null, "What moved"),
+    moved.length ? h("div.stack", null, moved) : h("p.empty", null, "No node changed level. That is the usual result."),
     statusOnly.length ? h("details.fold", null, h("summary", null, `${plural(statusOnly.length, "node")} with new evidence but no change of level`),
-      h("div.stack", { style: "margin-top:12px" }, statusOnly.map(nodeCard))) : null,
-    chains.length ? sec("Chains", chains) : null,
-    null);
-  const right = h("div", null,
+      h("div.stack", { style: "margin-top:12px" }, statusOnly.map(nodeCard))) : null);
+  return [lede, twoCols([
+    events.length ? sec("Fresh events and what follows soon", events) : null,
     sec("Signals", signals, "Nothing to act on today."),
+    whatMoved,
     dayCalls.length ? sec("Market calls today", dayCalls) : null,
-    notable.length ? h("section", null, h("h2.h", null, "Also noted"), h("div.card.src", null, h("ul", { style: "padding-left:18px;margin:0" }, notable))) : null);
-  return [lede, h("div.cols", { style: "margin-top:36px" }, left, right)];
+    chains.length ? sec("Chains", chains) : null,
+    notable.length ? h("section", null, h("h2.h", null, "Also noted"), h("div.card.src", null, h("ul", { style: "padding-left:18px;margin:0" }, notable))) : null])];
 }
 function viewBrief() {
   const d = D.digests[0];
@@ -277,12 +305,13 @@ function viewDash() {
   const B = D.book || { calls: [] }, st = B.stance, open = (B.calls || []).filter(c => c.status === "open");
   const movedNodes = D.nodes.map(n => [n, recentMove(n)]).filter(x => x[1]);
   const SIG = { none: "No significant move for prices", low: "Low significance for prices", medium: "Medium significance for prices", high: "High significance for prices" };
-  const head = h("section.lede", null,
+  const head = h("section.lede.hero", null, h("div", null,
     h("div.meta", null, st ? h("span.badge." + (st.significance === "high" ? "major" : st.significance === "medium" ? "notable" : "x"), null, SIG[st.significance] || st.significance) : null,
       h("span", null, st ? "Strategist reviewed " + fmtDate(st.date) : "No strategist run yet")),
     h("h1", { style: "font-size:clamp(22px,3.6vw,30px)" }, "Where prices disagree with the map"),
     h("p.sum", null, "Each call names something priced today that looks wrong in light of the map, and says when it should pay off. Calls that are decided soonest come first: a small gap that closes in days and can be used again is worth more than a large one that takes years. The price is recorded when the call is made and marked on every run."),
-    st ? h("div.why.big", null, h("span.lab", null, "What the map implies for markets now"), rich(st.text)) : null);
+    h("div", { style: "margin-top:20px" }, scoreboard())),
+    h("aside", null, st ? h("div.why", null, h("span.lab", null, "What the map implies for markets now"), rich(st.text)) : null));
   const tierOf = k => [...open].filter(c => c.tier === k).sort((a, b) => b.per_day - a.per_day).map(callCard);
   const fast = tierOf("fast"), nearC = tierOf("near"), slow = tierOf("slow");
   const an = ((B.scan || {}).anomalies || []);
@@ -301,15 +330,15 @@ function viewDash() {
     why(mv.so_what),
     (OUT[n.id] || []).length ? h("div.chips", null, h("span.seed", null, "Leads to"), OUT[n.id].slice(0, 4).map(e => nodeBtn(e.to))) : null));
   const sec = (title, kids, empty) => h("section", null, h("h2.h", null, title), kids.length ? h("div.stack", null, kids) : h("p.empty", null, empty));
-  return [head, h("div", { style: "margin-top:24px" }, scoreboard()),
+  return [head,
     open.length ? null : h("section", null, h("h2.h", null, "Open calls"), h("p.empty", null, "No open calls. Most days most prices are roughly right; a call is opened only when the map gives a reason the market may not have.")),
     open.length ? h("section", null, h("h2.h.hot", null, "Decided within a week: the most actionable"), fast.length ? h("div.stack", null, fast) : h("p.empty", null, "Nothing open pays off within a week right now.")) : null,
     nearC.length ? sec("Decided within a month", nearC) : null,
     slow.length ? sec("Slower calls", slow) : null,
     h("p.disc", null, "Calls are generated by AI models from the map and public prices and are scored on paper, one unit per call, with no position sizes. They are views to test against your own judgment, not investment advice, and no person has checked them."),
-    h("div.cols", { style: "margin-top:36px" },
-      h("div", null, sec("News cycle and outside factors", ctx, "Nothing noted."), acts.length ? sec("Worth doing that is not a trade", acts) : null),
-      h("div", null, sec("What moved across the network", moves, "No node has changed level in the last 14 days."))),
+    twoCols([sec("News cycle and outside factors", ctx, "Nothing noted."),
+      sec("What moved across the network", moves, "No node has changed level in the last 14 days."),
+      acts.length ? sec("Worth doing that is not a trade", acts) : null]),
     scan ? h("section", null, h("h2.h", null, "Prices that contradict each other"),
       h("p.sub", { style: "color:var(--ink2);font-size:14px;margin:-4px 0 12px;max-width:72ch" }, "Found by arithmetic on every scan, with no model involved. A contradiction is a lead, not a call: contract rules often explain it."), scan) : null];
 }
@@ -491,6 +520,7 @@ function viewArchive() {
       const open = body.hidden;
       if (open && !body.childNodes.length) body.append(...briefBody(d));
       body.hidden = !open; e.currentTarget.setAttribute("aria-expanded", String(open));
+      if (open) balanceCols(body);
     } } }, h("span.d", null, fmtDate(d.date)), h("span.badge." + d.analysis.verdict, { style: "margin-right:10px" }, (d.kind === "weekly" ? "Weekly · " : "") + (VERDICT[d.analysis.verdict] || "")),
       d.analysis.headline), body];
   }))];
@@ -538,7 +568,8 @@ function closeNode() {
 }
 scrim.addEventListener("click", closeNode);
 addEventListener("keydown", e => { if (e.key === "Escape") closeNode(); });
-addEventListener("resize", () => drawWires(FOCUS));
+let RESIZE = 0;
+addEventListener("resize", () => { drawWires(FOCUS); clearTimeout(RESIZE); RESIZE = setTimeout(() => balanceCols(main), 150); });
 
 // ---------- About
 function viewAbout() {
@@ -574,7 +605,9 @@ function route() {
   const v = VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : "brief";
   document.querySelectorAll("#tabs a").forEach(a => a.getAttribute("href") === "#" + v ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   closeNode(); hideTip();
-  main.replaceChildren(...VIEWS[v]().flat(Infinity).filter(Boolean));
+  const parts = VIEWS[v]().flat(Infinity).filter(Boolean);
+  main.replaceChildren(...(v === "about" ? [parts[0], twoCols(parts.slice(1))] : parts));
+  balanceCols(main);
   scrollTo(0, 0);
   if (PENDING) { const f = PENDING; PENDING = null; requestAnimationFrame(f); }
 }
