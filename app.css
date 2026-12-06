@@ -281,3 +281,28 @@ section + section { margin-top: 36px; }
 .pay.fast { background: var(--accent-wash); box-shadow: inset 0 0 0 1px var(--accent); }
 .fastcall { box-shadow: 0 0 0 1.5px var(--accent); }
 .h.hot { color: var(--ink); }
+
+/* desktop balance: the opening block uses the full width, commentary sits beside the headline */
+.lede.hero { max-width: none; display: grid; gap: 20px; }
+.lede.hero h1 { max-width: 22ch; }
+.lede.hero .sum { max-width: 62ch; }
+.lede.hero aside:empty { display: none; }
+.lede.hero aside .why { margin-top: 0; max-width: none; font-size: 16px; padding: 14px 16px; }
+.lede.hero aside .run { margin-top: 12px; }
+@media (min-width: 900px) {
+  .lede.hero { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 48px; align-items: start; }
+  .lede.hero h1 { max-width: none; }
+  .lede.hero aside { padding-top: 36px; }
+  .cols.bal { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  .cols.bal > div:empty { display: none; }
+  .cols.bal:has(> div:empty) { grid-template-columns: minmax(0, 1fr); }
+}
+/* call card: figures and chart left, reasoning right */
+.cmain { display: grid; gap: 8px 32px; margin-top: 14px; }
+.cfig .chart { margin-top: 14px; max-width: 360px; }
+.cwhy .why:first-child { margin-top: 0; }
+@media (min-width: 1000px) { .cmain { grid-template-columns: 330px minmax(0, 1fr); align-items: start; } .cr { grid-template-columns: 150px minmax(0, 1fr); } }
+.maphead p { max-width: 88ch; }
+.lede.hero .tiles { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); margin-bottom: 0; }
+.lede.hero .tile .val { font-size: 26px; }
+@media (min-width: 1000px) { .cfig { position: sticky; top: 68px; } }
