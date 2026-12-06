@@ -183,7 +183,7 @@ function briefBody(d) {
   const st = d.stats || {};
   const runBits = [];
   if (st.fetch) runBits.push(`${num(st.fetch.new)} new items`);
-  if (st.read) runBits.push(`${num(st.read.read)} read in full by Qwen`);
+  if (st.read) runBits.push(`${num(st.read.read)} scored by the local model`);
   if (st.analyst) runBits.push(`analysis ${Math.round(st.analyst.seconds / 60) || 1} min`);
   if (st.review) runBits.push(`adversarial review ${Math.round(st.review.seconds / 60) || 1} min`);
   if (st.strategy) runBits.push(`strategist ${Math.round(st.strategy.seconds / 60) || 1} min`);
