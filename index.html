@@ -6,7 +6,23 @@
 <meta name="color-scheme" content="light dark">
 <meta name="description" content="Explosion Machine: a map of breakthroughs in AI, compute, mathematics, physics, biology, security and the economy, what each one unlocks, and scored calls on where market prices disagree with it.">
 <title>Explosion Machine</title>
-<link rel="stylesheet" href="app.css">
+<meta name="build" content="99ef72f1fe">
+<script>
+// Never run a stale copy of the page. The publisher stamps each build; if the server has a newer one than this
+// copy, load it under a new address so no cache can answer.
+window.checkBuild = function () {
+  var mine = document.querySelector('meta[name=build]').content;
+  fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+    if (!j || !j.v || j.v === mine) return;
+    var u = new URL(location.href);
+    if (u.searchParams.get('v') === j.v) return;
+    u.searchParams.set('v', j.v);
+    location.replace(u.toString());
+  }).catch(function () {});
+};
+window.checkBuild();
+</script>
+<link rel="stylesheet" href="app.css?v=99ef72f1fe">
 </head>
 <body>
 <header class="top">
@@ -29,6 +45,6 @@
 <div id="scrim" hidden></div>
 <aside id="panel" role="dialog" aria-modal="true" aria-label="Node detail" hidden></aside>
 <div id="tip" role="tooltip" hidden></div>
-<script src="app.js"></script>
+<script src="app.js?v=99ef72f1fe"></script>
 </body>
 </html>

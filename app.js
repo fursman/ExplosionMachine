@@ -621,7 +621,7 @@ function viewAbout() {
 
 // ---------- Router
 const VIEWS = { about: viewAbout, brief: viewBrief, dashboard: viewDash, map: viewMap, watch: viewWatch, ledger: viewLedger, archive: viewArchive };
-function route() {
+function route(keep) {
   if (!D) return;
   const v = VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : "brief";
   document.querySelectorAll("#tabs a").forEach(a => a.getAttribute("href") === "#" + v ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
@@ -629,18 +629,34 @@ function route() {
   const parts = VIEWS[v]().flat(Infinity).filter(Boolean);
   main.replaceChildren(...(v === "about" ? [parts[0], twoCols(parts.slice(1))] : parts));
   balanceCols(main);
-  scrollTo(0, 0);
+  if (keep !== true) scrollTo(0, 0);
   if (PENDING) { const f = PENDING; PENDING = null; requestAnimationFrame(f); }
 }
-addEventListener("hashchange", route);
+addEventListener("hashchange", () => route());
 addEventListener("error", e => { if (!main.querySelector("section, .grid, .tbl")) main.replaceChildren(h("p.quiet", null, "Page error: " + e.message + " (" + (e.filename || "").split("/").pop() + ":" + e.lineno + ")")); });
 
-fetch("data.json", { cache: "no-store" }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
-  D = d;
+// The data is never taken from a cache: every load asks the server again, and an open page asks again
+// every few minutes and whenever it comes back into view, redrawing only if something changed.
+function ingest(d) {
+  D = d; BY = {}; OUT = {}; IN = {}; CALL = {};
   for (const n of d.nodes) BY[n.id] = n;
   for (const c of (d.book || {}).calls || []) CALL[c.id] = c;
   for (const e of d.edges) { (OUT[e.from] = OUT[e.from] || []).push(e); (IN[e.to] = IN[e.to] || []).push(e); }
   for (const k of Object.keys(OUT)) OUT[k].sort((a, b) => b.strength - a.strength);
   $("#stamp").textContent = "Updated " + new Date(d.generated).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
-  route();
-}).catch(err => { main.replaceChildren(h("p.quiet", null, "Could not load the map data (" + err.message + ").")); });
+}
+function load(first) {
+  return fetch("data.json?t=" + Date.now(), { cache: "no-store" }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
+    if (!first && D && d.generated === D.generated) return;
+    if (!first && !panel.hidden) return;            // someone is reading a node; pick the change up on the next pass
+    const y = scrollY;
+    ingest(d);
+    route(!first);
+    if (!first) scrollTo(0, y);
+  });
+}
+load(true).catch(err => { main.replaceChildren(h("p.quiet", null, "Could not load the map data (" + err.message + ").")); });
+function refresh() { if (window.checkBuild) window.checkBuild(); load(false).catch(() => {}); }
+setInterval(refresh, 5 * 60 * 1000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+addEventListener("pageshow", e => { if (e.persisted) refresh(); });
