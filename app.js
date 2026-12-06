@@ -19,6 +19,31 @@ function h(tag, attrs, ...kids) {
 }
 const safeUrl = u => (/^https?:\/\//i.test(u || "") ? u : null);
 const fmtDate = s => { const d = new Date(s.length <= 10 ? s + "T12:00:00" : s); return d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }); };
+// Times are shown in the site's home zone, whatever the reader's device is set to. If this browser's zone data
+// disagrees with the server about that zone's offset (a rule change it has not picked up), the server's offset is used.
+let ZONE = { label: "PT" };
+function setZone(d) {
+  ZONE = { label: d.tz_label || "PT", shift: d.tz_offset == null ? -480 : d.tz_offset };
+  try {
+    const g = new Date(d.generated), q = {};
+    for (const x of new Intl.DateTimeFormat("en-US", { timeZone: d.tz, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" }).formatToParts(g)) q[x.type] = +x.value;
+    const off = Math.round((Date.UTC(q.year, q.month - 1, q.day, q.hour, q.minute) - Math.floor(g.getTime() / 6e4) * 6e4) / 6e4);
+    if (d.tz_offset == null || off === d.tz_offset) ZONE.name = d.tz;
+  } catch (e) { /* unknown zone here: the fixed offset stands */ }
+}
+// A moment as "Dec 6, 8:18 AM PT". A bare date (older records carry no time) is shown as a date.
+function fmtAt(s) {
+  if (!s) return "";
+  if (s.length <= 10) return fmtDate(s);
+  let d = new Date(s);
+  const o = { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" };
+  if (ZONE.name) o.timeZone = ZONE.name; else { d = new Date(d.getTime() + ZONE.shift * 6e4); o.timeZone = "UTC"; }
+  if (d.getUTCFullYear() !== new Date().getUTCFullYear()) o.year = "numeric";
+  return d.toLocaleString(undefined, o) + " " + ZONE.label;
+}
+const latest = (...xs) => xs.filter(Boolean).sort().pop() || "";
+const callAt = c => c.status === "open" ? latest(c.marked_at, c.revised_at, c.opened_at) || c.opened : c.closed_at || c.closed;
+const stampLine = (...parts) => h("p.at", null, parts.filter(Boolean).join(" · "));
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 const num = n => Number(n || 0).toLocaleString();
 const VERDICT = { no_update: "No update", minor: "Minor", notable: "Notable", major: "Major" };
@@ -138,8 +163,10 @@ function callCard(c) {
     h("span", null, c.capped ? "loss capped at the stake" : "loss not capped")) : null;
   return h("article.card.call" + (open && c.tier === "fast" ? ".fastcall" : ""), { id: "call-" + c.id },
     h("div.chead", null, h("span.view." + c.view, null, h("i", null, c.view === "underpriced" ? "▲" : "▼"), `Seems ${c.view}`),
-      h("span", null, `${c.id} · ${c.conviction} conviction · ${open ? "opened" : "ran"} ${fmtDate(c.opened)}${open ? "" : " to " + fmtDate(c.closed)}`)),
+      h("span", null, `${c.id} · ${c.conviction} conviction`)),
     h("h3", null, c.title),
+    callAt(c) === (c.opened_at || c.opened) ? stampLine(`Opened ${fmtAt(callAt(c))}`)
+      : stampLine(`${open ? "Updated" : "Closed"} ${fmtAt(callAt(c))}`, `opened ${fmtAt(c.opened_at || c.opened)}`),
     h("p.inst", null, u ? h("a", { href: u, target: "_blank", rel: "noopener noreferrer" }, con ? c.name : `${c.instrument} · ${c.name}`) : c.name,
       con ? ` · ${c.venue}${c.closes ? ", closes " + fmtDate(c.closes) : ""}` : "",
       (c.news || []).some(n => n.effect === "undermines") ? h("span.flag", null, " · news against this call, see below") : null),
@@ -161,7 +188,7 @@ function callCard(c) {
     h("details.more", null, h("summary", null, "Outside factors, contract rules and history"),
       row("Could swamp it", rich(c.external)), con && c.rules ? row("Resolves", c.rules) : null,
       (c.news || []).length ? row("News since", h("ul", null, c.news.slice(-8).reverse().map(n => { const u2 = safeUrl(n.url); return h("li", null, `${fmtDate(n.date)}, ${n.effect}: `, u2 ? h("a", { href: u2, target: "_blank", rel: "noopener noreferrer" }, n.title) : n.title); }))) : null,
-      row("History", h("ul", null, (c.log || []).map(l => h("li", null, `${fmtDate(l.date)}: `, rich(l.note)))))),
+      row("History", h("ul", null, (c.log || []).map(l => h("li", null, `${fmtAt(l.at || l.date)}: `, rich(l.note)))))),
     h("div.chips", null, (c.nodes || []).map(nodeBtn)));
 }
 function scoreboard() {
@@ -240,7 +267,7 @@ function briefBody(d) {
 
   const lede = h("section.lede.hero", null, h("div", null,
     h("div.meta", null, h("span.badge." + a.verdict, null, VERDICT[a.verdict] || a.verdict),
-      h("span", null, (d.kind === "weekly" ? "Weekly review · " : d.kind === "audit" ? "Map audit · " : d.kind === "pulse" ? `Intraday update ${d.id.slice(11, 13)}:${d.id.slice(13)} · ` : "") + fmtDate(d.date))),
+      h("span", null, (d.kind === "weekly" ? "Weekly review · " : d.kind === "audit" ? "Map audit · " : d.kind === "pulse" ? "Intraday update · " : "") + fmtAt(d.at || d.date))),
     h("h1", null, a.headline), h("p.sum", null, rich(a.summary))),
     h("aside", null, why(a.so_what),
       runBits.length ? h("p.run", null, runBits.join(" · ")) : null,
@@ -327,7 +354,7 @@ function viewDash() {
   const SIG = { none: "No significant move for prices", low: "Low significance for prices", medium: "Medium significance for prices", high: "High significance for prices" };
   const head = h("section.lede.hero", null, h("div", null,
     h("div.meta", null, st ? h("span.badge." + (st.significance === "high" ? "major" : st.significance === "medium" ? "notable" : "x"), null, SIG[st.significance] || st.significance) : null,
-      h("span", null, st ? "Strategist reviewed " + fmtDate(st.date) : "No strategist run yet")),
+      h("span", null, st ? "Strategist reviewed " + fmtAt(st.at || st.date) : "No strategist run yet")),
     h("h1", { style: "font-size:clamp(22px,3.6vw,30px)" }, "Where prices disagree with the map"),
     h("p.sum", null, "Each call names something priced today that looks wrong in light of the map, and says when it should pay off. Calls that are decided soonest come first: a small gap that closes in days and can be used again is worth more than a large one that takes years. The price is recorded when the call is made and marked on every run."),
     scoreboard()),
@@ -346,29 +373,32 @@ function viewDash() {
   const acts = (B.actions || []).map(x => h("div.card", null, h("p", { style: "font-size:15px" }, rich(x.text)), h("div.chips", null, (x.nodes || []).map(nodeBtn))));
   const moves = movedNodes.map(([n, mv]) => h("div.card.stack", null,
     h("div.title", { style: "display:flex;flex-wrap:wrap;gap:8px;align-items:baseline" }, h("button.linkbtn", { type: "button", on: { click: () => openNode(n.id) } }, n.name),
-      h("span.shift", null, meter(mv.to), " ", h("strong", null, `${D.levels[mv.from]} → ${D.levels[mv.to]}`), ` · ${fmtDate(mv.date)}`)),
+      h("span.shift", null, meter(mv.to), " ", h("strong", null, `${D.levels[mv.from]} → ${D.levels[mv.to]}`))),
+    stampLine("Updated " + fmtAt(mv.at || mv.date)),
     why(mv.so_what),
     (OUT[n.id] || []).length ? h("div.chips", null, h("span.seed", null, "Leads to"), OUT[n.id].slice(0, 4).map(e => nodeBtn(e.to))) : null));
-  const sec = (title, kids, empty) => h("section", null, h("h2.h", null, title), kids.length ? h("div.stack", null, kids) : h("p.empty", null, empty));
+  const sec = (title, kids, empty, at) => h("section", null, h("h2.h", null, title), at ? stampLine("Updated " + fmtAt(at)) : null,
+    kids.length ? h("div.stack", null, kids) : h("p.empty", null, empty));
+  const stAt = st && (st.at || st.date);
   return [head,
     open.length ? null : h("section", null, h("h2.h", null, "Open calls"), h("p.empty", null, "No open calls. Most days most prices are roughly right; a call is opened only when the map gives a reason the market may not have.")),
     open.length ? h("section", null, h("h2.h.hot", null, "Decided within a week: the most actionable"), fast.length ? h("div.stack", null, fast) : h("p.empty", null, "Nothing open pays off within a week right now.")) : null,
     nearC.length ? sec("Decided within a month", nearC) : null,
     slow.length ? sec("Slower calls", slow) : null,
     h("p.disc", null, "Calls are generated by AI models from the map and public prices and are scored on paper, one unit per call, with no position sizes. They are views to test against your own judgment, not investment advice, and no person has checked them."),
-    twoCols([sec("News cycle and outside factors", ctx, "Nothing noted."),
+    twoCols([sec("News cycle and outside factors", ctx, "Nothing noted.", stAt),
       sec("What moved across the network", moves, "No node has changed level in the last 14 days."),
-      acts.length ? sec("Worth doing that is not a trade", acts) : null]),
-    B.scan ? h("section.apart", null, h("h2.title", null, "Prices that contradict each other"),
+      acts.length ? sec("Worth doing that is not a trade", acts, "", stAt) : null]),
+    B.scan ? h("section.apart", null, h("h2.title", null, "Prices that contradict each other"), stampLine("Last scan " + fmtAt(B.scan.at || B.scan.date)),
       h("p.lead", null, "Checked on every scan. A gap counts only if it is still there after both bid-ask spreads, and contracts on different venues are compared only after their rules have been read and found to ask the same question, or one a narrower version of the other. A contradiction is a lead, not a call."),
-      scan || h("p.empty", null, "None on the last scan" + (B.scan.date ? ", " + fmtDate(B.scan.date) : "") + ". Most scans find none: a gap that survives both spreads rarely lasts.")) : null];
+      scan || h("p.empty", null, "None on the last scan. Most scans find none: a gap that survives both spreads rarely lasts.")) : null];
 }
 
 // ---------- Map
 function viewMap() {
   const head = h("div.maphead", null, h("p", null,
     "Each box is a capability, bottleneck or condition. Rows are fields; columns say how real it is today. Select a box to see what it unlocks."),
-    h("span.stamp", null, `${D.stats.audited} of ${D.stats.nodes} audited against sources`));
+    h("span.stamp", null, `${D.stats.audited} of ${D.stats.nodes} audited against sources · last change ${fmtAt(latest(...D.nodes.map(n => n.updated_at || n.updated)))}`));
   const legend = h("div.legend", null,
     h("span", null, h("i.lg-bar"), "leverage: unrealized impact downstream"),
     h("span", null, h("i.lg-moved"), "moved a level in the last 14 days"),
@@ -464,6 +494,7 @@ function drawWires(id) {
 function showTip(e, n) {
   if (matchMedia("(hover: none)").matches) return;
   tip.replaceChildren(h("b", null, n.name), `${D.levels[n.level]} · impact ${n.impact}/5 · leverage ${n.leverage}`, h("br"), n.status,
+    h("br"), `Updated ${fmtAt(n.updated_at || n.updated)}`,
     h("br"), `Unlocks ${(OUT[n.id] || []).length}, depends on ${(IN[n.id] || []).length}. Blue arrows lead out, grey lead in.`);
   tip.hidden = false;
   const r = e.currentTarget.getBoundingClientRect(), t = tip.getBoundingClientRect();
@@ -484,7 +515,8 @@ function viewWatch() {
     h("tbody", null, rows.map((n, i) => h("tr", null,
       h("td.rank.num", null, i + 1),
       h("td", null, h("button.linkbtn", { type: "button", on: { click: () => openNode(n.id) } }, n.name),
-        h("div.show-s.seed", null, meter(n.level), " ", D.levels[n.level])),
+        h("div.show-s.seed", null, meter(n.level), " ", D.levels[n.level]),
+        stampLine("Updated " + fmtAt(n.updated_at || n.updated))),
       h("td.hide-s", null, D.domain_names[n.domain]),
       h("td.hide-s", { style: "white-space:nowrap" }, meter(n.level), h("div.seed", null, D.levels[n.level])),
       h("td.barcell", null, h("div.hbar", null, h("i", { style: `width:${n.watch_score}%` }), h("span", null, n.watch_score))),
@@ -519,7 +551,8 @@ function viewLedger() {
   const table = calls.length ? h("div.card.scroll", { style: "padding:4px 6px" }, h("table.tbl", null,
     h("thead", null, h("tr", null, h("th", null, "Call"), h("th.hide-s", null, "Priced thing"), h("th.hide-s", null, "View"), h("th.hide-s", null, "Opened"), h("th", null, "Pays off"), h("th.num.hide-s", null, "At call"), h("th.num.hide-s", null, "Now"), h("th.num", null, "Score"), h("th.num.hide-s", null, "On stake"), h("th.hide-s", null, "Status"))),
     h("tbody", null, calls.map(c => h("tr", null,
-      h("td", null, h("a.inl", { href: "#", on: { click: e => { e.preventDefault(); goCall(c.id); } } }, c.id), " ", c.title),
+      h("td", null, h("a.inl", { href: "#", on: { click: e => { e.preventDefault(); goCall(c.id); } } }, c.id), " ", c.title,
+        stampLine(`${c.status === "open" ? "Updated" : "Closed"} ${fmtAt(callAt(c))}`)),
       h("td.hide-s", null, c.kind === "contract" ? `${c.venue}: ${c.name.length > 60 ? c.name.slice(0, 58) + "…" : c.name}` : `${c.instrument}${c.bench ? " vs " + c.bench : ""}`),
       h("td.hide-s", null, c.view), h("td.hide-s", { style: "white-space:nowrap" }, fmtDate(c.opened)),
       h("td", { style: "white-space:nowrap" }, c.status === "open" ? `${fmtDate(c.payoff_by).replace(/, \d{4}$/, "")} (${c.days_left}d)` : `${plural(c.days_held || 1, "day")} in play`),
@@ -543,7 +576,7 @@ function viewArchive() {
       if (open && !body.childNodes.length) body.append(...briefBody(d));
       body.hidden = !open; e.currentTarget.setAttribute("aria-expanded", String(open));
       if (open) balanceCols(body);
-    } } }, h("span.d", null, fmtDate(d.date)), h("span.badge." + d.analysis.verdict, { style: "margin-right:10px" }, (d.kind === "weekly" ? "Weekly · " : "") + (VERDICT[d.analysis.verdict] || "")),
+    } } }, h("span.d", null, fmtAt(d.at || d.date)), h("span.badge." + d.analysis.verdict, { style: "margin-right:10px" }, (d.kind === "weekly" ? "Weekly · " : "") + (VERDICT[d.analysis.verdict] || "")),
       d.analysis.headline), body];
   }))];
 }
@@ -557,13 +590,13 @@ function openNode(id) {
   const kids = [
     h("button.x", { type: "button", "aria-label": "Close", on: { click: closeNode } }, "×"),
     h("div.meta", { style: "margin:0" }, D.domain_names[n.domain], n.valence === "risk" ? " · risk" : n.valence === "mixed" ? " · cuts both ways" : ""),
-    h("h2", null, n.name), h("p", null, n.desc),
+    h("h2", null, n.name), stampLine("Updated " + fmtAt(n.updated_at || n.updated)), h("p", null, n.desc),
     h("dl.facts", null,
       h("dt", null, "Today"), h("dd", null, meter(n.level), " ", D.levels[n.level]),
       h("dt", null, "Status"), h("dd", null, n.status),
       h("dt", null, "Impact"), h("dd", null, `${n.impact} of 5`),
       h("dt", null, "Leverage"), h("dd", null, `${n.leverage} of 100, reaching ${plural(n.downstream, "node")} downstream`),
-      h("dt", null, "Checked"), h("dd", null, n.verified ? `audited against sources ${fmtDate(n.verified)}` : h("span.seed", null, "Not yet checked against sources"),
+      h("dt", null, "Checked"), h("dd", null, n.verified ? `audited against sources ${fmtAt(n.verified_at || n.verified)}` : h("span.seed", null, "Not yet checked against sources"),
         n.gaps ? h("span.mech", null, "Not yet confirmed: ", rich(n.gaps)) : null)),
     (n.watch || []).length ? [h("h3", null, "Tripwires"), h("ul", null, n.watch.map(w => h("li", null, w)))] : null,
     (OUT[id] || []).length ? [h("h3", null, "What this leads to"), h("ul", null, OUT[id].map(e => link(e, e.to, true)))] : null,
@@ -572,7 +605,7 @@ function openNode(id) {
     (IN[id] || []).length ? [h("h3", null, "What this depends on"), h("ul", null, IN[id].map(e => link(e, e.from, false)))] : null,
     h("h3", null, "Evidence trail"),
     (n.evidence || []).length ? n.evidence.map(e => h("div.ev", null,
-      h("div.when", null, fmtDate(e.date), e.audit ? " · audit" : "", e.from !== e.to ? ` · ${D.levels[e.from]} → ${D.levels[e.to]}` : ""),
+      h("div.when", null, fmtAt(e.at || e.date), e.audit ? " · audit" : "", e.from !== e.to ? ` · ${D.levels[e.from]} → ${D.levels[e.to]}` : ""),
       h("div", null, rich(e.note)), why(e.so_what), sources(e.items))) : h("p.seed", null, "No evidence logged yet."),
     calls.length ? [h("h3", null, "Calls that rest on this"), h("ul", null, calls.map(c => h("li", null,
       h("a.inl", { href: "#calls", on: { click: e => { e.preventDefault(); goCall(c.id); } } }, c.id), ` · ${c.title} `, h("span.mech", null, c.status === "open" ? `decided by ${fmtDate(c.payoff_by)}` : "closed"))))] : null];
@@ -644,7 +677,8 @@ function ingest(d) {
   for (const c of (d.book || {}).calls || []) CALL[c.id] = c;
   for (const e of d.edges) { (OUT[e.from] = OUT[e.from] || []).push(e); (IN[e.to] = IN[e.to] || []).push(e); }
   for (const k of Object.keys(OUT)) OUT[k].sort((a, b) => b.strength - a.strength);
-  $("#stamp").textContent = "Updated " + new Date(d.generated).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  setZone(d);
+  $("#stamp").textContent = "Updated " + fmtAt(d.generated);
 }
 function load(first) {
   return fetch("data.json?t=" + Date.now(), { cache: "no-store" }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
