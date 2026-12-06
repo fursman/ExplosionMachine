@@ -34,7 +34,7 @@ function rich(text) {
     if (m[4]) out.push(h("a", { href: m[4], target: "_blank", rel: "noopener noreferrer" }, m[3]));
     else {
       const id = m[1].trim(), label = (m[2] || "").trim();
-      if (BY[id]) out.push(h("button.inl", { type: "button", on: { click: () => openNode(id) } }, label || BY[id].name));
+      if (BY[id]) out.push(h("a.inl", { href: "#map", role: "button", on: { click: e => { e.preventDefault(); openNode(id); } } }, label || BY[id].name));
       else if (CALL[id]) out.push(h("a.inl", { href: "#dashboard", on: { click: e => { e.preventDefault(); goCall(id); } } }, label || id));
       else out.push(label || id);
     }
@@ -146,14 +146,14 @@ function callCard(c) {
     h("div.chips", null, (c.nodes || []).map(nodeBtn)));
 }
 function scoreboard() {
-  const st = D.book.stats, bt = st.by_tier || {}, t = (lab, val, sub) => h("div.card.tile", null, h("div.lab", null, lab), h("div.val", null, val), sub ? h("div.sub", null, sub) : null);
+  const st = D.book.stats, bt = st.by_tier || {}, t = (lab, val, sub) => h("div.stat", null, h("div.lab", null, lab), h("div.val", null, val), sub ? h("div.sub", null, sub) : null);
   const n = k => (bt[k] || {}).open || 0;
-  return h("div.tiles", null,
-    t("Open calls", st.open, st.open ? `${n("fast")} pay off within a week, ${n("near")} within a month, ${n("slow")} later` : "none open"),
-    t("Next payoff", st.next_payoff ? fmtDate(st.next_payoff).replace(/, \d{4}$/, "") : "—", st.next_payoff ? "the soonest date an open call should be decided" : ""),
-    t("Moving our way", st.open ? `${st.our_way} of ${st.open}` : "—", "a new call starts slightly behind, by the bid-ask spread"),
-    t("Decided", st.closed, st.closed ? `${st.wins} ended ahead; ${st.avg_days_closed} ${st.avg_days_closed === 1 ? "day" : "days"} in play on average; ${signed(st.avg_ret_closed, "%")} on the stake on average` + (st.settled ? `; beat the market's odds on ${st.beat_market} of ${st.settled} settled` : "") : "none decided yet"),
-    t("Per day in play", st.ret_per_call_day == null ? "—" : signed(st.ret_per_call_day, "%", 2), `return on the stake across all calls, divided by ${plural(st.call_days || 0, "call-day")}`));
+  return h("div.stats", null,
+    t("Open calls", st.open, st.open ? `${n("fast")} within a week, ${n("near")} within a month, ${n("slow")} later` : "none open"),
+    t("Next payoff", st.next_payoff ? fmtDate(st.next_payoff).replace(/,? \d{4}$/, "") : "—", st.next_payoff ? "soonest date a call is decided" : ""),
+    t("Moving our way", st.open ? `${st.our_way} of ${st.open}` : "—", "a new call starts behind by the spread"),
+    t("Decided", st.closed, st.closed ? `${st.wins} ahead; ${st.avg_days_closed} ${st.avg_days_closed === 1 ? "day" : "days"} in play; ${signed(st.avg_ret_closed, "%")} on the stake` + (st.settled ? `; beat the market on ${st.beat_market} of ${st.settled}` : "") : "none yet"),
+    t("Per day in play", st.ret_per_call_day == null ? "—" : signed(st.ret_per_call_day, "%", 2), `on the stake, over ${plural(st.call_days || 0, "call-day")}`));
 }
 function meter(level) {
   return h("span.meter", { role: "img", "aria-label": `Level ${level} of 5: ${D.levels[level]}` },
@@ -182,7 +182,7 @@ function recentMove(n, days = 14) {
 function twoCols(sections) {
   const all = sections.flat(Infinity).filter(Boolean);
   all.forEach((el, i) => { el.dataset.o = i; });
-  return h("div.cols.bal", { style: "margin-top:36px" }, h("div", null, all), h("div"));
+  return h("div.cols.bal", null, h("div", null, all), h("div"));
 }
 function balanceCols(root = document) {
   const wide = matchMedia("(min-width: 900px)").matches;
@@ -254,7 +254,8 @@ function briefBody(d) {
   const signals = (a.signals || []).map(s => h("div.card.signal", null, kindTag(s.kind, s.horizon),
     h("p", null, rich(s.text)), h("div.chips", null, (s.nodes || []).map(nodeBtn))));
 
-  const dayCalls = ((D.book || {}).calls || []).filter(c => (c.log || []).some(l => l.date === d.date)).map(c => h("div.card", null,
+  // open calls already sit in the strip under the headline; this lists the ones that closed that day
+  const dayCalls = ((D.book || {}).calls || []).filter(c => c.status !== "open" && c.closed === d.date).map(c => h("div.card", null,
     h("div.chead", null, h("span.view." + c.view, null, h("i", null, c.view === "underpriced" ? "▲" : "▼"), `Seems ${c.view}`), h("span", null, c.kind === "contract" ? c.venue : c.instrument)),
     h("p", { style: "font-size:15px;margin-top:4px" }, h("a.inl", { href: "#dashboard", on: { click: e => { e.preventDefault(); goCall(c.id); } } }, c.title)),
     h("p.sub", { style: "font-size:13px;color:var(--ink2);margin-top:4px" }, c.kind === "contract" ? `Market ${pctText(c.market_at_call)} at the call, ours ${pctText(c.fair)}. ` : `Expected ${c.view === "underpriced" ? "+" : "−"}${Math.round(c.expect_pct)}%${c.bench ? " vs " + c.bench : ""}. `, "Since: ", scoreText(c))));
@@ -281,7 +282,7 @@ function briefBody(d) {
     events.length ? sec("Fresh events and what follows soon", events) : null,
     sec("Signals", signals, "Nothing to act on today."),
     whatMoved,
-    dayCalls.length ? sec("Market calls today", dayCalls) : null,
+    dayCalls.length ? sec("Calls closed that day", dayCalls) : null,
     chains.length ? sec("Chains", chains) : null,
     notable.length ? h("section", null, h("h2.h", null, "Also noted"), h("div.card.src", null, h("ul", { style: "padding-left:18px;margin:0" }, notable))) : null])];
 }
@@ -310,7 +311,7 @@ function viewDash() {
       h("span", null, st ? "Strategist reviewed " + fmtDate(st.date) : "No strategist run yet")),
     h("h1", { style: "font-size:clamp(22px,3.6vw,30px)" }, "Where prices disagree with the map"),
     h("p.sum", null, "Each call names something priced today that looks wrong in light of the map, and says when it should pay off. Calls that are decided soonest come first: a small gap that closes in days and can be used again is worth more than a large one that takes years. The price is recorded when the call is made and marked on every run."),
-    h("div", { style: "margin-top:20px" }, scoreboard())),
+    scoreboard()),
     h("aside", null, st ? h("div.why", null, h("span.lab", null, "What the map implies for markets now"), rich(st.text)) : null));
   const tierOf = k => [...open].filter(c => c.tier === k).sort((a, b) => b.per_day - a.per_day).map(callCard);
   const fast = tierOf("fast"), nearC = tierOf("near"), slow = tierOf("slow");
@@ -459,12 +460,13 @@ function viewWatch() {
   return [h("div.maphead", null, h("p", null,
     "Where to look first. Watch score is leverage (how much high-impact, unrealized capability sits downstream) scaled by how far the node itself still has to go. A move here travels furthest.")),
   h("div.card.scroll", { style: "padding:4px 6px" }, h("table.tbl", null,
-    h("thead", null, h("tr", null, h("th"), h("th", null, "Node"), h("th.hide-s", null, "Field"), h("th", null, "Today"), h("th", null, "Watch score"), h("th.hide-s", null, "Tripwires"))),
+    h("thead", null, h("tr", null, h("th"), h("th", null, "Node"), h("th.hide-s", null, "Field"), h("th.hide-s", null, "Today"), h("th", null, "Watch score"), h("th.hide-s", null, "Tripwires"))),
     h("tbody", null, rows.map((n, i) => h("tr", null,
       h("td.rank.num", null, i + 1),
-      h("td", null, h("button.linkbtn", { type: "button", on: { click: () => openNode(n.id) } }, n.name)),
+      h("td", null, h("button.linkbtn", { type: "button", on: { click: () => openNode(n.id) } }, n.name),
+        h("div.show-s.seed", null, meter(n.level), " ", D.levels[n.level])),
       h("td.hide-s", null, D.domain_names[n.domain]),
-      h("td", { style: "white-space:nowrap" }, meter(n.level), h("div.seed", null, D.levels[n.level])),
+      h("td.hide-s", { style: "white-space:nowrap" }, meter(n.level), h("div.seed", null, D.levels[n.level])),
       h("td.barcell", null, h("div.hbar", null, h("i", { style: `width:${n.watch_score}%` }), h("span", null, n.watch_score))),
       h("td.hide-s", null, h("ul.trip", null, (n.watch || []).slice(0, 2).map(w => h("li", null, w)))))))))];
 }
@@ -495,18 +497,18 @@ function viewLedger() {
   const charts = [curveChart(st.curve_contracts || [], " pts", "Contract calls: average points captured, by day"),
     curveChart(st.curve_securities || [], "%", "Security calls: average return against benchmark, by day")].filter(Boolean);
   const table = calls.length ? h("div.card.scroll", { style: "padding:4px 6px" }, h("table.tbl", null,
-    h("thead", null, h("tr", null, h("th", null, "Call"), h("th", null, "Priced thing"), h("th", null, "View"), h("th", null, "Opened"), h("th", null, "Pays off"), h("th.num", null, "At call"), h("th.num", null, "Now"), h("th.num", null, "Score"), h("th.num", null, "On stake"), h("th", null, "Status"))),
+    h("thead", null, h("tr", null, h("th", null, "Call"), h("th.hide-s", null, "Priced thing"), h("th.hide-s", null, "View"), h("th.hide-s", null, "Opened"), h("th", null, "Pays off"), h("th.num.hide-s", null, "At call"), h("th.num.hide-s", null, "Now"), h("th.num", null, "Score"), h("th.num.hide-s", null, "On stake"), h("th.hide-s", null, "Status"))),
     h("tbody", null, calls.map(c => h("tr", null,
       h("td", null, h("a.inl", { href: "#", on: { click: e => { e.preventDefault(); goCall(c.id); } } }, c.id), " ", c.title),
-      h("td", null, c.kind === "contract" ? `${c.venue}: ${c.name.length > 60 ? c.name.slice(0, 58) + "…" : c.name}` : `${c.instrument}${c.bench ? " vs " + c.bench : ""}`),
-      h("td", null, c.view), h("td", { style: "white-space:nowrap" }, fmtDate(c.opened)),
+      h("td.hide-s", null, c.kind === "contract" ? `${c.venue}: ${c.name.length > 60 ? c.name.slice(0, 58) + "…" : c.name}` : `${c.instrument}${c.bench ? " vs " + c.bench : ""}`),
+      h("td.hide-s", null, c.view), h("td.hide-s", { style: "white-space:nowrap" }, fmtDate(c.opened)),
       h("td", { style: "white-space:nowrap" }, c.status === "open" ? `${fmtDate(c.payoff_by).replace(/, \d{4}$/, "")} (${c.days_left}d)` : `${plural(c.days_held || 1, "day")} in play`),
-      h("td.num", null, c.kind === "contract" ? pctText(c.market_at_call) : c.entry.toPrecision(5)),
-      h("td.num", null, c.kind === "contract" ? pctText(c.yes_now) : c.mark.toPrecision(5)),
-      h("td.num", null, scoreText(c)), h("td.num", null, signed(c.ret, "%", 0)), h("td", null, c.status === "open" ? "open" : c.settled ? "settled" : "closed")))))) : h("p.empty", null, "No calls yet.");
+      h("td.num.hide-s", null, c.kind === "contract" ? pctText(c.market_at_call) : c.entry.toPrecision(5)),
+      h("td.num.hide-s", null, c.kind === "contract" ? pctText(c.yes_now) : c.mark.toPrecision(5)),
+      h("td.num", null, scoreText(c)), h("td.num.hide-s", null, signed(c.ret, "%", 0)), h("td.hide-s", null, c.status === "open" ? "open" : c.settled ? "settled" : "closed")))))) : h("p.empty", null, "No calls yet.");
   return [h("div.maphead", null, h("p", null, "The record of every call: what was priced, what we said, when it was meant to pay off, and what the price did. Contracts are entered at the price the market offered and scored in points of probability and in percent on the stake. Securities are scored in percent against their benchmark. One unit per call. Time counts: the last tile divides all returns by the days the calls were in play.")),
     scoreboard(),
-    charts.length ? h("div.cols", { style: "margin:0 0 24px" }, charts) : h("p.sub", { style: "margin:-6px 0 20px;color:var(--ink2);font-size:13px" }, "The day-by-day curve appears once there are two days of marks."),
+    charts.length ? h("div.cols", { style: "margin:0 0 24px" }, charts) : h("p.sub", null, "The day-by-day curve appears once there are two days of marks."),
     h("section", null, h("h2.h", null, "All calls, newest first"), table),
     closed.length ? h("section", null, h("h2.h", null, "Closed calls"), h("div.stack", null, closed.map(callCard))) : null];
 }
