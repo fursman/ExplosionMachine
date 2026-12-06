@@ -334,7 +334,7 @@ function viewDash() {
     h("aside", null, st ? h("div.why", null, h("span.lab", null, "What the map implies for markets now"), rich(st.text)) : null));
   const tierOf = k => [...open].filter(c => c.tier === k).sort((a, b) => b.per_day - a.per_day).map(callCard);
   const fast = tierOf("fast"), nearC = tierOf("near"), slow = tierOf("slow");
-  const an = ((B.scan || {}).anomalies || []);
+  const an = ((B.scan || {}).anomalies || []).filter(x => x.relevant !== false);
   const KINDS = { ladder: "later deadline cheaper than an earlier one", threshold: "higher bar priced above a lower one", venue: "two venues disagree" };
   const scan = an.length ? h("div.card.scroll", { style: "padding:4px 6px" }, h("table.tbl", null,
     h("thead", null, h("tr", null, h("th", null, "Contradiction"), h("th", null, "Where"), h("th.num", null, "Gap"), h("th.num", null, "Closes in"))),
@@ -359,8 +359,8 @@ function viewDash() {
     twoCols([sec("News cycle and outside factors", ctx, "Nothing noted."),
       sec("What moved across the network", moves, "No node has changed level in the last 14 days."),
       acts.length ? sec("Worth doing that is not a trade", acts) : null]),
-    scan ? h("section", null, h("h2.h", null, "Prices that contradict each other"),
-      h("p.sub", { style: "color:var(--ink2);font-size:14px;margin:-4px 0 12px;max-width:72ch" }, "Found by arithmetic on every scan, with no model involved. A contradiction is a lead, not a call: contract rules often explain it."), scan) : null];
+    scan ? h("section.apart", null, h("h2.title", null, "Prices that contradict each other"),
+      h("p.lead", null, "Found by arithmetic on every scan, with no model involved. A contradiction is a lead, not a call: contract rules often explain it."), scan) : null];
 }
 
 // ---------- Map

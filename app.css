@@ -66,6 +66,11 @@ main.wrap { padding-top: 24px; padding-bottom: 56px; min-height: 72vh; }
 section + section, .lede + section, .lede + .cols, .strip, .cols { margin-top: 40px; }
 .h { font-size: 12.5px; font-weight: 650; letter-spacing: .07em; text-transform: uppercase; color: var(--ink2); margin-bottom: 12px; }
 .h.hot { color: var(--ink); }
+/* a section that stands apart from what is above it: more room, a rule, and a title a step larger than the small labels */
+.cols + section, .cols + .apart { margin-top: 48px; }
+.apart { border-top: 1px solid var(--hair); padding-top: 28px; }
+.title { font-size: 1.25rem; line-height: 1.25; font-weight: 680; letter-spacing: -.01em; margin-bottom: 6px; }
+.lead { font-size: 15px; color: var(--ink2); max-width: 72ch; margin-bottom: 16px; }
 .card { background: var(--surface); border-radius: var(--radius); box-shadow: 0 0 0 1px var(--ring); padding: var(--pad); }
 .stack > * + * { margin-top: var(--gap); }
 .foot { padding-top: 0; padding-bottom: 40px; font-size: 12.5px; color: var(--ink2); }
