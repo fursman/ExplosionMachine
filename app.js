@@ -335,7 +335,7 @@ function viewDash() {
   const tierOf = k => [...open].filter(c => c.tier === k).sort((a, b) => b.per_day - a.per_day).map(callCard);
   const fast = tierOf("fast"), nearC = tierOf("near"), slow = tierOf("slow");
   const an = ((B.scan || {}).anomalies || []).filter(x => x.relevant !== false);
-  const KINDS = { ladder: "later deadline cheaper than an earlier one", threshold: "higher bar priced above a lower one", venue: "two venues disagree" };
+  const KINDS = { ladder: "later deadline cheaper than an earlier one", threshold: "higher bar priced above a lower one", venue: "same question, two prices", subset: "narrower question priced above a broader one" };
   const scan = an.length ? h("div.card.scroll", { style: "padding:4px 6px" }, h("table.tbl", null,
     h("thead", null, h("tr", null, h("th", null, "Contradiction"), h("th", null, "Where"), h("th.num", null, "Gap"), h("th.num", null, "Closes in"))),
     h("tbody", null, an.map(x => { const u = safeUrl(x.url); return h("tr", null,
@@ -359,8 +359,9 @@ function viewDash() {
     twoCols([sec("News cycle and outside factors", ctx, "Nothing noted."),
       sec("What moved across the network", moves, "No node has changed level in the last 14 days."),
       acts.length ? sec("Worth doing that is not a trade", acts) : null]),
-    scan ? h("section.apart", null, h("h2.title", null, "Prices that contradict each other"),
-      h("p.lead", null, "Found by arithmetic on every scan, with no model involved. A contradiction is a lead, not a call: contract rules often explain it."), scan) : null];
+    B.scan ? h("section.apart", null, h("h2.title", null, "Prices that contradict each other"),
+      h("p.lead", null, "Checked on every scan. A gap counts only if it is still there after both bid-ask spreads, and contracts on different venues are compared only after their rules have been read and found to ask the same question, or one a narrower version of the other. A contradiction is a lead, not a call."),
+      scan || h("p.empty", null, "None on the last scan" + (B.scan.date ? ", " + fmtDate(B.scan.date) : "") + ". Most scans find none: a gap that survives both spreads rarely lasts.")) : null];
 }
 
 // ---------- Map
