@@ -24,23 +24,42 @@ const num = n => Number(n || 0).toLocaleString();
 const VERDICT = { no_update: "No update", minor: "Minor", notable: "Notable", major: "Major" };
 
 // [[node-id]], [[node-id|words]] and [[P003]] in analyst text become links to that node or prediction.
+// Long text reads as block paragraphs: a blank line in the text starts a new one, and a long unbroken
+// passage is divided every few sentences so it never arrives as a wall.
+function paragraphs(text) {
+  text = String(text || "").trim();
+  if (/\n\s*\n/.test(text)) return text.split(/\n\s*\n/).map(t => t.replace(/\s+/g, " ").trim()).filter(Boolean);
+  if (text.length <= 620) return [text];
+  const sentences = text.split(/(?<=[.!?])\s+(?=[A-Z"“\[])/);
+  const out = [];
+  let cur = "";
+  for (const sn of sentences) {
+    const abbreviation = /(?:\b(?:[A-Z]\.){1,3}|\b(?:Mr|Ms|Dr|vs|No|Inc|Ltd|Co|St|Fig|approx|e\.g|i\.e)\.)$/.test(cur);
+    if (cur && cur.length >= 300 && !abbreviation) { out.push(cur); cur = sn; } else cur = cur ? cur + " " + sn : sn;
+  }
+  if (cur) { if (out.length && cur.length < 140) out[out.length - 1] += " " + cur; else out.push(cur); }
+  return out;
+}
 function rich(text) {
   // [[node-id]], [[node-id|words]] and [[C004]] link inside the site; [words](https://...) links out.
   const out = [], re = /\[\[([^\]|]+)(?:\|([^\]]+))?\]\]|\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g;
-  let last = 0, m;
-  text = String(text || "");
-  while ((m = re.exec(text))) {
-    if (m.index > last) out.push(text.slice(last, m.index));
-    if (m[4]) out.push(h("a", { href: m[4], target: "_blank", rel: "noopener noreferrer" }, m[3]));
-    else {
-      const id = m[1].trim(), label = (m[2] || "").trim();
-      if (BY[id]) out.push(h("a.inl", { href: "#map", role: "button", on: { click: e => { e.preventDefault(); openNode(id); } } }, label || BY[id].name));
-      else if (CALL[id]) out.push(h("a.inl", { href: "#dashboard", on: { click: e => { e.preventDefault(); goCall(id); } } }, label || id));
-      else out.push(label || id);
+  paragraphs(text).forEach((part, n) => {
+    if (n) out.push(h("span.pb"));
+    let last = 0, m;
+    re.lastIndex = 0;
+    while ((m = re.exec(part))) {
+      if (m.index > last) out.push(part.slice(last, m.index));
+      if (m[4]) out.push(h("a", { href: m[4], target: "_blank", rel: "noopener noreferrer" }, m[3]));
+      else {
+        const id = m[1].trim(), label = (m[2] || "").trim();
+        if (BY[id]) out.push(h("a.inl", { href: "#map", role: "button", on: { click: e => { e.preventDefault(); openNode(id); } } }, label || BY[id].name));
+        else if (CALL[id]) out.push(h("a.inl", { href: "#dashboard", on: { click: e => { e.preventDefault(); goCall(id); } } }, label || id));
+        else out.push(label || id);
+      }
+      last = re.lastIndex;
     }
-    last = re.lastIndex;
-  }
-  if (last < text.length) out.push(text.slice(last));
+    if (last < part.length) out.push(part.slice(last));
+  });
   return out;
 }
 function why(text, label = "Why it matters") {
@@ -284,7 +303,7 @@ function briefBody(d) {
     whatMoved,
     dayCalls.length ? sec("Calls closed that day", dayCalls) : null,
     chains.length ? sec("Chains", chains) : null,
-    notable.length ? h("section", null, h("h2.h", null, "Also noted"), h("div.card.src", null, h("ul", { style: "padding-left:18px;margin:0" }, notable))) : null])];
+    notable.length ? h("section", null, h("h2.h", null, "Also noted"), h("div.card.src.noted", null, h("ul", { style: "padding-left:18px;margin:0" }, notable))) : null])];
 }
 function viewBrief() {
   const d = D.digests[0];
