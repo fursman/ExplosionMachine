@@ -183,7 +183,7 @@ function briefBody(d) {
   const st = d.stats || {};
   const runBits = [];
   if (st.fetch) runBits.push(`${num(st.fetch.new)} new items`);
-  if (st.read) runBits.push(`${num(st.read.read)} scored by the local model`);
+  if (st.read) runBits.push(`${num(st.read.read)} scored by the filter model`);
   if (st.analyst) runBits.push(`analysis ${Math.round(st.analyst.seconds / 60) || 1} min`);
   if (st.review) runBits.push(`adversarial review ${Math.round(st.review.seconds / 60) || 1} min`);
   if (st.strategy) runBits.push(`strategist ${Math.round(st.strategy.seconds / 60) || 1} min`);
@@ -552,7 +552,7 @@ function viewAbout() {
       step("Sunday", "A weekly review audits map nodes against sources and writes guidance for the local model."))),
     h("section", null, h("h2.h", null, "What a run does"), h("div.card", null,
       step("1. Read", "A few thousand new items from arXiv, lab and journal feeds, preprint servers and news search."),
-      step("2. Filter", "A local open-weight model screens every headline, scores what survives and passes the best few dozen on. It learns from what the analyst used the day before."),
+      step("2. Filter", "A small model screens every headline, scores what survives and passes the best few dozen on. It is normally a local open-weight model, with a light hosted model standing in when that machine is unavailable. It learns from what the analyst used the day before."),
       step("3. Analyse", "A frontier model reads the shortlist against the map. It may move a node, add a link, or say nothing changed, which is the usual result. A node moves to Replicated or above only on two independent sources."),
       step("4. Price", "Stocks, ETFs, futures, currencies and every related contract on Polymarket and Kalshi are re-priced."),
       step("5. Call", "When something bears on prices, a strategist looks for a price that disagrees with the map and says why, what would close the gap, the market's side, and what would prove the call wrong."),
