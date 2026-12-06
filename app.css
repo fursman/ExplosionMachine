@@ -33,12 +33,15 @@ button { font: inherit; color: inherit; }
 .quiet, .empty { color: var(--ink2); }
 .empty { font-size: 15px; }
 
-/* ---------- block paragraphs: one blank line between a paragraph and the next block of text */
-p + p, p + ul, p + ol, ul + p, ol + p { margin-top: 1.5em; margin-top: 1lh; }
-.pb { display: block; height: 1.5em; height: 1lh; }
-p + .why, .pb + .why { margin-top: 1.4em; margin-top: 1lh; }
+/* ---------- block paragraphs: a gap of three quarters of a line between a paragraph and the next block of text.
+   --para is the one place to change it. */
+:root { --para: 1.15em; }
+@supports (height: 1lh) { :root { --para: .75lh; } }
+p + p, p + ul, p + ol, ul + p, ol + p { margin-top: var(--para); }
+.pb { display: block; height: var(--para); }
+p + .why, .pb + .why { margin-top: var(--para); }
 .why + .src, .why + .chips { margin-top: 14px; }
-.noted li + li { margin-top: 1.4em; margin-top: 1lh; }
+.noted li + li { margin-top: var(--para); }
 .noted .whyline { margin-top: 6px; }
 
 /* ---------- header: brand over a scrolling row of tabs on small screens, one row from 700px */
@@ -148,7 +151,7 @@ section + section, .lede + section, .lede + .cols, .strip, .cols { margin-top: 4
 .fold > summary, .more > summary { cursor: pointer; font-size: 13.5px; font-weight: 600; color: var(--ink2); padding: 8px 0; }
 .chain h3 { font-size: 16.5px; line-height: 1.3; margin: 6px 0 12px; }
 .hops { list-style: none; padding: 0; }
-.hops li { position: relative; padding: 0 0 22px 22px; }
+.hops li { position: relative; padding: 0 0 18px 22px; }
 .hops li:last-child { padding-bottom: 6px; }
 .hops li::before { content: ""; position: absolute; left: 4px; top: 7px; width: 9px; height: 9px; border-radius: 50%; background: var(--surface); box-shadow: 0 0 0 2px var(--ink2); }
 .hops li::after { content: ""; position: absolute; left: 8px; top: 20px; bottom: 0; width: 1px; background: var(--axis); }
