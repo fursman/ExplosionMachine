@@ -53,7 +53,7 @@ function rich(text) {
       else {
         const id = m[1].trim(), label = (m[2] || "").trim();
         if (BY[id]) out.push(h("a.inl", { href: "#map", role: "button", on: { click: e => { e.preventDefault(); openNode(id); } } }, label || BY[id].name));
-        else if (CALL[id]) out.push(h("a.inl", { href: "#dashboard", on: { click: e => { e.preventDefault(); goCall(id); } } }, label || id));
+        else if (CALL[id]) out.push(h("a.inl", { href: "#calls", on: { click: e => { e.preventDefault(); goCall(id); } } }, label || id));
         else out.push(label || id);
       }
       last = re.lastIndex;
@@ -67,7 +67,7 @@ function why(text, label = "Why it matters") {
 }
 function goCall(id) {
   closeNode();
-  const view = CALL[id] && CALL[id].status === "open" ? "#dashboard" : "#ledger";
+  const view = CALL[id] && CALL[id].status === "open" ? "#calls" : "#ledger";
   const show = () => { const el = document.getElementById("call-" + id); if (el) { el.scrollIntoView({ block: "center" }); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 2200); } };
   if (location.hash === view) show(); else { PENDING = show; location.hash = view; }
 }
@@ -244,7 +244,7 @@ function briefBody(d) {
     h("h1", null, a.headline), h("p.sum", null, rich(a.summary))),
     h("aside", null, why(a.so_what),
       runBits.length ? h("p.run", null, runBits.join(" · ")) : null,
-      a.so_what ? h("p.run.key", null, h("i.keysw"), "Tinted blocks are commentary: the analyst's view of why something matters. Underlined terms open that part of the map.") : null));
+      null));
 
   const lvChanged = u => { const n = BY[u.node], ev = n && (n.evidence || []).find(e => e.date === d.date && e.note === u.note); return ev && ev.from !== ev.to ? 0 : 1; };
   const nodeCard = u => {
@@ -276,7 +276,7 @@ function briefBody(d) {
   // open calls already sit in the strip under the headline; this lists the ones that closed that day
   const dayCalls = ((D.book || {}).calls || []).filter(c => c.status !== "open" && c.closed === d.date).map(c => h("div.card", null,
     h("div.chead", null, h("span.view." + c.view, null, h("i", null, c.view === "underpriced" ? "▲" : "▼"), `Seems ${c.view}`), h("span", null, c.kind === "contract" ? c.venue : c.instrument)),
-    h("p", { style: "font-size:15px;margin-top:4px" }, h("a.inl", { href: "#dashboard", on: { click: e => { e.preventDefault(); goCall(c.id); } } }, c.title)),
+    h("p", { style: "font-size:15px;margin-top:4px" }, h("a.inl", { href: "#calls", on: { click: e => { e.preventDefault(); goCall(c.id); } } }, c.title)),
     h("p.sub", { style: "font-size:13px;color:var(--ink2);margin-top:4px" }, c.kind === "contract" ? `Market ${pctText(c.market_at_call)} at the call, ours ${pctText(c.fair)}. ` : `Expected ${c.view === "underpriced" ? "+" : "−"}${Math.round(c.expect_pct)}%${c.bench ? " vs " + c.bench : ""}. `, "Since: ", scoreText(c))));
 
   const notable = (a.notable || []).map(n => {
@@ -311,7 +311,7 @@ function viewBrief() {
   const out = briefBody(d);
   const open = ((D.book || {}).calls || []).filter(c => c.status === "open");
   if (open.length) out.splice(1, 0, h("section.strip", null, h("h2.h", null, "Open calls"),
-    h("div.striprow", null, open.map(c => h("a.stripcard", { href: "#dashboard", on: { click: e => { e.preventDefault(); goCall(c.id); } } },
+    h("div.striprow", null, open.map(c => h("a.stripcard", { href: "#calls", on: { click: e => { e.preventDefault(); goCall(c.id); } } },
       h("span.view." + c.view, null, h("i", null, c.view === "underpriced" ? "▲" : "▼"), c.view), h("span.st", null, c.title), scoreText(c))))));
   const side = k => k === "weekly" || k === "audit";
   const daily = side(d.kind) ? D.digests.find(x => !side(x.kind)) : null;
@@ -320,7 +320,7 @@ function viewBrief() {
   return out;
 }
 
-// ---------- Dashboard
+// ---------- Calls
 function viewDash() {
   const B = D.book || { calls: [] }, st = B.stance, open = (B.calls || []).filter(c => c.status === "open");
   const movedNodes = D.nodes.map(n => [n, recentMove(n)]).filter(x => x[1]);
@@ -574,7 +574,7 @@ function openNode(id) {
       h("div.when", null, fmtDate(e.date), e.audit ? " · audit" : "", e.from !== e.to ? ` · ${D.levels[e.from]} → ${D.levels[e.to]}` : ""),
       h("div", null, rich(e.note)), why(e.so_what), sources(e.items))) : h("p.seed", null, "No evidence logged yet."),
     calls.length ? [h("h3", null, "Calls that rest on this"), h("ul", null, calls.map(c => h("li", null,
-      h("a.inl", { href: "#dashboard", on: { click: e => { e.preventDefault(); goCall(c.id); } } }, c.id), ` · ${c.title} `, h("span.mech", null, c.status === "open" ? `decided by ${fmtDate(c.payoff_by)}` : "closed"))))] : null];
+      h("a.inl", { href: "#calls", on: { click: e => { e.preventDefault(); goCall(c.id); } } }, c.id), ` · ${c.title} `, h("span.mech", null, c.status === "open" ? `decided by ${fmtDate(c.payoff_by)}` : "closed"))))] : null];
   panel.replaceChildren(...kids.flat(Infinity).filter(k => k != null && k !== false));
   panel.hidden = scrim.hidden = false;
   panel.scrollTop = 0;
@@ -613,16 +613,16 @@ function viewAbout() {
     h("section", null, h("h2.h", null, "Reading the map"), h("div.card", null,
       step("Levels", D.levels.map((l, i) => `${i} ${l}`).join(" · ")),
       step("Leverage", "How much high-impact capability that has not arrived yet sits downstream of a node, counting up to four links out."),
-      step("Audited", `${D.stats.audited} of ${D.stats.nodes} nodes are checked against current sources by web search, and re-checked on a rolling basis. A node added since its last check is marked as not yet checked.`),
-      step("Commentary", h("span", null, "Tinted blocks are the models' view of why something matters. Underlined terms open that part of the map.")))),
+      step("Audited", `${D.stats.audited} of ${D.stats.nodes} nodes are checked against current sources by web search, and re-checked on a rolling basis. A node added since its last check is marked as not yet checked.`))),
     h("section", null, h("h2.h", null, "What this is not"), h("div.card", null, h("p", { style: "font-size:15px" },
       "It is not investment advice, and it is not a news service. Calls are paper views that will often be wrong; the Record tab shows every one, including the losers. Claims drawn from single sources are labelled as claims. Prices come from public sources and can be delayed or wrong.")))];
 }
 
 // ---------- Router
-const VIEWS = { about: viewAbout, brief: viewBrief, dashboard: viewDash, map: viewMap, watch: viewWatch, ledger: viewLedger, archive: viewArchive };
+const VIEWS = { about: viewAbout, brief: viewBrief, calls: viewDash, map: viewMap, watch: viewWatch, ledger: viewLedger, archive: viewArchive };
 function route(keep) {
   if (!D) return;
+  if (location.hash === "#dashboard") { history.replaceState(null, "", "#calls"); }   // the page's earlier name
   const v = VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : "brief";
   document.querySelectorAll("#tabs a").forEach(a => a.getAttribute("href") === "#" + v ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   closeNode(); hideTip();
