@@ -33,6 +33,14 @@ button { font: inherit; color: inherit; }
 .quiet, .empty { color: var(--ink2); }
 .empty { font-size: 15px; }
 
+/* ---------- block paragraphs: one blank line between a paragraph and the next block of text */
+p + p, p + ul, p + ol, ul + p, ol + p { margin-top: 1.5em; margin-top: 1lh; }
+.pb { display: block; height: 1.5em; height: 1lh; }
+p + .why, .pb + .why { margin-top: 1.4em; margin-top: 1lh; }
+.why + .src, .why + .chips { margin-top: 14px; }
+.noted li + li { margin-top: 1.4em; margin-top: 1lh; }
+.noted .whyline { margin-top: 6px; }
+
 /* ---------- header: brand over a scrolling row of tabs on small screens, one row from 700px */
 .top { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--plane) 88%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--hair); }
 .bar { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "mark stamp" "tabs tabs"; align-items: center; column-gap: 16px; padding-top: 10px; }
@@ -140,15 +148,17 @@ section + section, .lede + section, .lede + .cols, .strip, .cols { margin-top: 4
 .fold > summary, .more > summary { cursor: pointer; font-size: 13.5px; font-weight: 600; color: var(--ink2); padding: 8px 0; }
 .chain h3 { font-size: 16.5px; line-height: 1.3; margin: 6px 0 12px; }
 .hops { list-style: none; padding: 0; }
-.hops li { position: relative; padding: 0 0 14px 22px; }
+.hops li { position: relative; padding: 0 0 22px 22px; }
+.hops li:last-child { padding-bottom: 6px; }
 .hops li::before { content: ""; position: absolute; left: 4px; top: 7px; width: 9px; height: 9px; border-radius: 50%; background: var(--surface); box-shadow: 0 0 0 2px var(--ink2); }
 .hops li::after { content: ""; position: absolute; left: 8px; top: 20px; bottom: 0; width: 1px; background: var(--axis); }
 .hops li:last-child::after { display: none; }
 .hops .pair { font-size: 14.5px; font-weight: 600; line-height: 1.35; }
 .hops .order { font-size: 12px; color: var(--ink2); font-weight: 400; margin-left: 6px; white-space: nowrap; }
-.hops p { font-size: 14.5px; margin-top: 3px; }
+.hops p { font-size: 14.5px; }
+.hops .pair + p { margin-top: 3px; }
 .hops .sign { color: var(--ink2); }
-.ctx .sub { font-size: 14px; color: var(--ink2); margin-top: 4px; }
+.ctx .sub { font-size: 14px; color: var(--ink2); }
 .tagm { font-size: 11px; font-weight: 650; letter-spacing: .05em; text-transform: uppercase; color: var(--ink2); }
 .disc { font-size: 12.5px; color: var(--ink2); margin-top: 14px; max-width: 78ch; }
 .sub { font-size: 13px; color: var(--ink2); }
