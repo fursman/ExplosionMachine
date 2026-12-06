@@ -253,6 +253,7 @@ function balanceCols(root = document) {
 }
 
 // ---------- Brief
+let BRIEFS = 1, BRIEF_IO = null, KEEPING = false;
 function briefBody(d) {
   const a = d.analysis, items = d.items || {};
   const st = d.stats || {};
@@ -267,7 +268,7 @@ function briefBody(d) {
 
   const lede = h("section.lede.hero", null, h("div", null,
     h("div.meta", null, h("span.badge." + a.verdict, null, VERDICT[a.verdict] || a.verdict),
-      h("span", null, (d.kind === "weekly" ? "Weekly review · " : d.kind === "audit" ? "Map audit · " : d.kind === "pulse" ? "Intraday update · " : "") + fmtAt(d.at || d.date))),
+      h("span", null, (d.kind === "weekly" ? "Weekly review · " : d.kind === "audit" ? "Map audit · " : d.kind === "pulse" ? "Intraday update · " : "Daily brief · ") + fmtAt(d.at || d.date))),
     h("h1", null, a.headline), h("p.sum", null, rich(a.summary))),
     h("aside", null, why(a.so_what),
       runBits.length ? h("p.run", null, runBits.join(" · ")) : null,
@@ -340,10 +341,30 @@ function viewBrief() {
   if (open.length) out.splice(1, 0, h("section.strip", null, h("h2.h", null, "Open calls"),
     h("div.striprow", null, open.map(c => h("a.stripcard", { href: "#calls", on: { click: e => { e.preventDefault(); goCall(c.id); } } },
       h("span.view." + c.view, null, h("i", null, c.view === "underpriced" ? "▲" : "▼"), c.view), h("span.st", null, c.title), scoreText(c))))));
-  const side = k => k === "weekly" || k === "audit";
-  const daily = side(d.kind) ? D.digests.find(x => !side(x.kind)) : null;
-  if (daily) out.push(h("section", { style: "margin-top:56px;padding-top:28px;border-top:1px solid var(--axis)" },
-    h("h2.h", null, "Latest daily brief"), ...briefBody(daily)));
+  // Earlier briefs follow, newest first, each drawn only when the reader reaches the end of the one before it.
+  // A redraw while the page is open (new data) keeps as many as were already on screen.
+  const older = h("div"), end = h("div.briefend");
+  let next = 1;
+  const add = () => {
+    const x = D.digests[next]; if (!x) return false;
+    const art = h("article.older", null, briefBody(x));
+    older.append(art); next++; BRIEFS = next;
+    if (art.isConnected) balanceCols(art);
+    return true;
+  };
+  for (let n = KEEPING ? BRIEFS : 1; next < n && add(););
+  BRIEFS = next;
+  const done = () => { end.textContent = D.digests.length > 1 ? "That is every brief so far." : ""; };
+  if (!D.digests[next]) done();
+  else if ("IntersectionObserver" in window) {
+    BRIEF_IO = new IntersectionObserver(es => {
+      if (!es.some(e => e.isIntersecting)) return;
+      if (!add() || !D.digests[next]) { BRIEF_IO.disconnect(); done(); return; }
+      BRIEF_IO.unobserve(end); requestAnimationFrame(() => BRIEF_IO && BRIEF_IO.observe(end));   // still in view after a short brief: look again
+    }, { rootMargin: "0px 0px 240px 0px" });
+    requestAnimationFrame(() => BRIEF_IO && BRIEF_IO.observe(end));
+  } else { while (add()); done(); }
+  out.push(older, end);
   return out;
 }
 
@@ -397,9 +418,12 @@ function viewDash() {
 // ---------- Map
 function viewMap() {
   const head = h("div.maphead", null, h("p", null,
-    "Each box is a capability, bottleneck or condition. Rows are fields; columns say how real it is today. Select a box to see what it unlocks."),
+    "Each box is a capability, bottleneck or condition. ",
+    h("span.as-grid", null, "Rows are fields; columns say how real it is today, from open problem on the left to ubiquitous on the right. Select a box to see what it unlocks."),
+    h("span.as-list", null, "They are listed by field. The meter on each box shows how real it is today, from open problem (empty) to ubiquitous (full). Tap a box to see what it unlocks.")),
     h("span.stamp", null, `${D.stats.audited} of ${D.stats.nodes} audited against sources · last change ${fmtAt(latest(...D.nodes.map(n => n.updated_at || n.updated)))}`));
   const legend = h("div.legend", null,
+    h("span.as-list", null, meter(3), "how real it is today"),
     h("span", null, h("i.lg-bar"), "leverage: unrealized impact downstream"),
     h("span", null, h("i.lg-moved"), "moved a level in the last 14 days"),
     h("span", null, h("i.chip", { style: "all:unset" }, h("i.risk", { style: "display:inline-block;width:7px;height:7px;background:var(--ink2);transform:rotate(45deg)" })), "a risk, not a benefit"),
@@ -660,6 +684,8 @@ function route(keep) {
   const v = VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : "brief";
   document.querySelectorAll("#tabs a").forEach(a => a.getAttribute("href") === "#" + v ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   closeNode(); hideTip();
+  if (BRIEF_IO) { BRIEF_IO.disconnect(); BRIEF_IO = null; }
+  KEEPING = keep === true;
   const parts = VIEWS[v]().flat(Infinity).filter(Boolean);
   main.replaceChildren(...(v === "about" ? [parts[0], twoCols(parts.slice(1))] : parts));
   balanceCols(main);
