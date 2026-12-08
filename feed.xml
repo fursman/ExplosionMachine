@@ -10,6 +10,10 @@
     <atom:link href="https://explosionmachine.com/feed.xml" rel="self" type="application/rss+xml"/>
     <itunes:author>Explosion Machine</itunes:author>
     <itunes:summary>A short spoken news brief about artificial intelligence and what it is unlocking: compute and energy, mathematics, physics, biology, security and the economy. A new episode most mornings, and now and then a shorter midday update called the pulse. Each one is compiled from public sources, written and read aloud by AI models, and is not checked by a person. It reports the news and what follows from it, not predictions or trading calls. Intelligence news, for you, by us.</itunes:summary>
+    <itunes:owner>
+      <itunes:name>Explosion Machine</itunes:name>
+      <itunes:email>podcast@explosionmachine.com</itunes:email>
+    </itunes:owner>
     <itunes:image href="https://explosionmachine.com/podcast-cover.jpg"/>
     <image>
       <url>https://explosionmachine.com/podcast-cover.jpg</url>
