@@ -336,7 +336,15 @@ section + section, .lede + section, .lede + .cols, .strip, .cols { margin-top: 4
 /* ---------- the spoken brief: "Play the latest" in the header, a Listen control on each posting that has audio,
    and one player strip under the header while an episode is loaded */
 .ic { width: 11px; height: 11px; fill: currentColor; flex: none; }
-.latest { grid-area: latest; justify-self: end; display: inline-flex; align-items: center; gap: 7px; border: 0; cursor: pointer;
+.listenbox { grid-area: latest; justify-self: end; display: flex; align-items: center; gap: 6px; }
+.feedlink { display: inline-flex; align-items: center; gap: 6px; color: var(--ink2); font-size: 13px; font-weight: 600; text-decoration: none;
+  padding: 6px 9px; border-radius: 999px; white-space: nowrap; }
+.feedlink:hover { color: var(--ink); box-shadow: inset 0 0 0 1px var(--axis); }
+.feedlink[hidden] { display: none; }
+@media (min-width: 800px) and (max-width: 920px) { .latest .len { display: none; } }
+/* icon only where the one-row header is tight (800 to 1100px) and on phones; the label stays for screen readers */
+@media (min-width: 800px) and (max-width: 1100px) { .feedlink span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .feedlink { padding: 8px; } .listenbox { gap: 2px; } }
+.latest { display: inline-flex; align-items: center; gap: 7px; border: 0; cursor: pointer;
   background: var(--accent); color: #fff; font-size: 14px; font-weight: 600; padding: 7px 14px 7px 12px; border-radius: 999px; white-space: nowrap; }
 .latest:hover { filter: brightness(1.08); }
 .latest.on { background: var(--ink); color: var(--surface); }
@@ -353,5 +361,6 @@ section + section, .lede + section, .lede + .cols, .strip, .cols { margin-top: 4
 .player audio { flex: 1 1 240px; height: 36px; min-width: 0; }
 .player .px { border: 0; background: none; cursor: pointer; color: var(--ink2); font-size: 22px; line-height: 1; padding: 2px 6px; }
 @media (min-width: 800px) { .player .what { flex: 0 1 auto; } }
-@media (max-width: 420px) { .mark { white-space: nowrap; } .latest { font-size: 13px; padding: 6px 12px 6px 10px; } .latest .len { display: none; } }
-@media (max-width: 350px) { .bar { column-gap: 8px; } .mark { font-size: 15px; } .latest { padding: 6px 10px 6px 9px; } }
+@media (max-width: 420px) { .mark { white-space: nowrap; } .latest { font-size: 13px; padding: 6px 12px 6px 10px; } .latest .len { display: none; }
+  .feedlink span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .feedlink { padding: 8px; } .listenbox { gap: 2px; } }
+@media (max-width: 350px) { .bar { column-gap: 8px; } .mark { font-size: 15px; } .latest { padding: 6px 10px 6px 9px; } .feedlink { padding: 6px; } }

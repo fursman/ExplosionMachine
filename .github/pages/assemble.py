@@ -12,7 +12,9 @@ sha256. This script, run by the workflow on each push to main:
   3. puts the checked episodes under audio/. If an episode cannot be had, the posting that links it loses its audio
      and audio_info fields in data.json, so the page never offers a Listen control for audio that is not there.
      data.json is left byte for byte as committed when nothing is missing;
-  4. reports a missing episode as a ::warning::, in the job summary, and as missing=<names> in $GITHUB_OUTPUT (the
+  4. leaves out of feed.xml (the podcast feed, when there is one) the items whose enclosure is an episode this deploy
+     does not serve, so no podcast app is sent to an address that would answer 404; feed.xml is otherwise untouched;
+  5. reports a missing episode as a ::warning::, in the job summary, and as missing=<names> in $GITHUB_OUTPUT (the
      workflow's last job turns that into a failed run after the deploy, so GitHub's notice reaches the owner).
 
 It never stops a deploy over an episode: the text always goes out. Standard library only (the runner's python3).
@@ -22,6 +24,7 @@ usage: assemble.py SRC OUT CACHE
 import hashlib
 import json
 import os
+import re
 import shutil
 import sys
 import time
@@ -70,6 +73,21 @@ def strip(data, present):
                 dg.pop("audio_info", None)
                 removed.append(name)
     return data, sorted(set(removed))
+
+
+def strip_feed(text, absent):
+    """feed.xml without the items whose enclosure is <site>/audio/<name> for a name in absent. Items whose enclosure is
+    a release address do not depend on this deploy and stay. Returns (text, names removed)."""
+    removed = []
+
+    def drop(m):
+        enc = re.search(r'<enclosure url="[^"]*/audio/([^"/?]+\.mp3)(?:\?[^"]*)?"', m.group(0))
+        if enc and enc.group(1) in absent and "/releases/download/" not in m.group(0):
+            removed.append(enc.group(1))
+            return ""
+        return m.group(0)
+    text = re.sub(r"[ \t]*<item>.*?</item>\n?", drop, text, flags=re.S)
+    return text, sorted(set(removed))
 
 
 def download(url, dest, log=print):
@@ -158,8 +176,13 @@ def assemble(src, out, cache, log=print, get=download):
     else:
         removed = []
         (out / "data.json").write_bytes(raw)   # untouched
+    feed_dropped = []
+    if missing and (out / "feed.xml").is_file():
+        text, feed_dropped = strip_feed((out / "feed.xml").read_text(), set(missing))
+        if feed_dropped:
+            (out / "feed.xml").write_text(text)
     return {"linked": sorted(want), "served": sorted(ok), "fetched": sorted(fetched), "missing": missing,
-            "stripped": removed, "bytes": sum(p.stat().st_size for p in ok.values())}
+            "stripped": removed, "feed_dropped": feed_dropped, "bytes": sum(p.stat().st_size for p in ok.values())}
 
 
 def report(res):
@@ -171,6 +194,8 @@ def report(res):
     if res["missing"]:
         lines += ["**Not deployed** (their postings show no Listen control until the next deploy has them):", ""]
         lines += [f"- `{n}`: {w}" for n, w in sorted(res["missing"].items())]
+        if res.get("feed_dropped"):
+            lines += ["", f"Left out of feed.xml for this deploy: {', '.join(res['feed_dropped'])}."]
     for var, text in (("GITHUB_STEP_SUMMARY", "\n".join(lines) + "\n"),
                       ("GITHUB_OUTPUT", f"missing={' '.join(sorted(res['missing']))}\nserved={len(res['served'])}\n")):
         if os.environ.get(var):

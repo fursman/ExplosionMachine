@@ -272,7 +272,7 @@ function balanceCols(root = document) {
 // ---------- Listen: the spoken brief. One audio element for the whole page, in the header and outside the redrawn
 // area, so playback carries on when the data refreshes or the reader changes tab. A posting shows a Listen control
 // only once its episode exists; "Play the latest" always means the newest posting that has one.
-const audio = $("#audio"), player = $("#player"), latestBtn = $("#latest");
+const audio = $("#audio"), player = $("#player"), latestBtn = $("#latest"), feedLink = $("#feedlink");
 let PLAYING = null;
 const lenText = s => { s = Math.round(s || 0); return s < 60 ? `${s} sec` : `${Math.round(s / 60)} min`; };
 function icon(paused) {
@@ -312,6 +312,7 @@ function listenBtn(d) {
 function setLatest() {
   const d = (D.digests || []).find(x => x.audio);
   latestBtn.hidden = !d;
+  if (feedLink) feedLink.hidden = !d;   // the podcast feed is offered once there is something in it
   if (!d) return;
   latestBtn.dataset.ep = d.id;
   latestBtn.onclick = () => listen(d);
@@ -738,7 +739,7 @@ function viewAbout() {
       step("5. Call", "When something bears on prices, a strategist looks for a price that disagrees with the map and says why, what would close the gap, the market's side, and what would prove the call wrong."),
       step("6. Score", "Each call is recorded at the price the market offered and marked on every run. Contracts score in points of probability on the side taken; securities in percent against a benchmark. One unit per call, no sizes."),
       step("7. Rank by time", "Calls are ordered by expected return on the stake per day until they are decided. A contract can lose only the stake; that is why contracts are preferred to stocks, whose loss is not capped."),
-      step("8. Read aloud", "Once the morning brief is published, a model rewrites it for the ear and a local voice model reads it; the episode is attached to the brief a little later. It reports the news and the analysis, not the calls or prices. If the usual voice is unavailable, a second voice fills in and says so."))),
+      step("8. Read aloud", "Once the morning brief is published, a model rewrites it for the ear and a local voice model reads it; the episode is attached to the brief a little later. It reports the news and the analysis, not the calls or prices. If the usual voice is unavailable, a second voice fills in and says so. To follow it in a podcast app, add the feed: " + location.origin + location.pathname.replace(/[^/]*$/, "") + "feed.xml"))),
     h("section", null, h("h2.h", null, "Reading the map"), h("div.card", null,
       step("Levels", D.levels.map((l, i) => `${i} ${l}`).join(" · ")),
       step("Leverage", "How much high-impact capability that has not arrived yet sits downstream of a node, counting up to four links out."),
