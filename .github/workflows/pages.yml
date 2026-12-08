@@ -1,0 +1,85 @@
+# Deploys https://explosionmachine.com (GitHub Pages, source: GitHub Actions).
+# Written by publish.py from pages/deploy.yml in the private cascade repository; edit it there, not here.
+#
+# The repository holds the page and its data but no audio. Each episode the page links to is listed in audio.json
+# (release asset URL, bytes, sha256); this workflow fetches them from the releases, checks each one, and deploys the
+# page with them under audio/, so the addresses stay https://explosionmachine.com/audio/<id>.mp3.
+# A missing or mismatched episode never blocks the text: the page goes out without it (its posting loses its Listen
+# control), the run shows a warning, and the last job fails after the deploy so GitHub notifies the owner.
+name: Deploy the page
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deploy at a time. A deploy under way finishes; of the pushes waiting behind it only the newest runs.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      missing: ${{ steps.assemble.outputs.missing }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: src
+          persist-credentials: false
+
+      # Episodes never change unless re-rendered (then their sha256 changes), so a deploy only downloads what is new.
+      - id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: audio-cache
+          key: audio-${{ hashFiles('src/audio.json') }}
+          restore-keys: audio-
+
+      - id: assemble
+        run: python3 src/.github/pages/assemble.py src _site audio-cache
+
+      # Saved only when complete and new, so an incomplete set is never cached under a key that looks finished.
+      - if: steps.assemble.outputs.missing == '' && steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: audio-cache
+          key: audio-${{ hashFiles('src/audio.json') }}
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+          include-hidden-files: true
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
+
+  episodes:
+    name: Every linked episode is on the page
+    needs: [build, deploy]
+    if: needs.build.outputs.missing != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          echo "::error title=Episodes missing from the deployed page::$MISSING. The page was deployed without them; their postings show no Listen control. On the machine: cascade archive, then cascade publish."
+          exit 1
+        env:
+          MISSING: ${{ needs.build.outputs.missing }}
