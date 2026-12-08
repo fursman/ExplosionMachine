@@ -96,6 +96,8 @@ section + section, .lede + section, .lede + .cols, .strip, .cols { margin-top: 4
 .hero { display: grid; gap: 20px; }
 .hero aside:empty { display: none; }
 .hero aside .why { margin-top: 0; }
+/* one column on a wide tablet: the summary runs as wide as the headline above it and the commentary below it */
+@media (min-width: 700px) and (max-width: 999px) { .hero .sum { max-width: none; font-size: 1.125rem; } }
 @media (min-width: 1000px) {
   /* the headline runs the full width of the page; the summary and the commentary sit side by side beneath it */
   .hero { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); column-gap: 48px; row-gap: 0; align-items: start; }
