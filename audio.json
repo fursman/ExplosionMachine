@@ -4,29 +4,29 @@
    "file": "2026-12-05T1650.mp3",
    "tag": "audio-2026-12",
    "url": "https://github.com/fursman/ExplosionMachine/releases/download/audio-2026-12/2026-12-05T1650.mp3",
-   "bytes": 4094022,
-   "sha256": "f80cccd5f03e03b82623374823e33e7520a0cf3039e5559325c000c380130973"
+   "bytes": 4107846,
+   "sha256": "149a1582117d224abe14d649e17e662bac055243505e9246ce812edeeee1f3dd"
   },
   {
    "file": "2026-12-06T0515.mp3",
    "tag": "audio-2026-12",
    "url": "https://github.com/fursman/ExplosionMachine/releases/download/audio-2026-12/2026-12-06T0515.mp3",
-   "bytes": 2753670,
-   "sha256": "3becb5c34f1bc4cc7689b77cbf3e35d72abef73848ce885e0d35720bf50a0277"
+   "bytes": 2767494,
+   "sha256": "805f442bf2bac95cb4fe826c76ae61be24fd3b82b9bd57b96c37d30a25ddbe86"
   },
   {
    "file": "2026-12-07T0515.mp3",
    "tag": "audio-2026-12",
    "url": "https://github.com/fursman/ExplosionMachine/releases/download/audio-2026-12/2026-12-07T0515.mp3",
-   "bytes": 4455750,
-   "sha256": "3163cec85b8eb59be1451f47b87e8776ff06f933251e3a514cab441df9efc68a"
+   "bytes": 4469574,
+   "sha256": "bf5010c85a09386b947aae1cd562c91df44c88f9152ec04c0e0c21897bcab75c"
   },
   {
    "file": "2026-12-08T0515.mp3",
    "tag": "audio-2026-12",
    "url": "https://github.com/fursman/ExplosionMachine/releases/download/audio-2026-12/2026-12-08T0515.mp3",
-   "bytes": 2735238,
-   "sha256": "5069165d54d3e4076067877c4f2420916973d8c75eab80184053e70eae2d637f"
+   "bytes": 2749062,
+   "sha256": "055ebdd16da4fd8d66be71c1b705a6cbbda3d1bff7c5302b5ac914d4cc7b3f12"
   }
  ]
 }
