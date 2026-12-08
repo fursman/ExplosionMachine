@@ -140,6 +140,23 @@ function spark(c, W = 300, H = 96) {
   svg.addEventListener("mouseleave", () => { dot.setAttribute("visibility", "hidden"); hideTip(); });
   return svg;
 }
+// A day as "Dec 6", in the site's home zone when the record carries a time.
+function fmtDay(s) {
+  if (!s) return "";
+  const o = { month: "short", day: "numeric" };
+  if (s.length <= 10) return new Date(s + "T12:00:00").toLocaleDateString(undefined, o);
+  let d = new Date(s);
+  if (ZONE.name) o.timeZone = ZONE.name; else { d = new Date(d.getTime() + ZONE.shift * 6e4); o.timeZone = "UTC"; }
+  return d.toLocaleDateString(undefined, o);
+}
+// The foot of an open call on the brief: when the call was opened and where it stands for us since then, in words.
+// "Up" is always in our favour, whichever side was taken: the score is counted on the side of the call.
+function sinceLine(c) {
+  const up = c.score > 0, flat = c.score === 0, v = Math.abs(c.kind === "contract" ? c.pts : c.score).toFixed(1);
+  return h("span.since", null, `Opened ${fmtDay(c.opened_at || c.opened)} · `,
+    h("span.score", null, flat ? "even" : [h("i." + (up ? "up" : "down"), null, up ? "▲" : "▼"), `${up ? "up" : "down"} ${v}${c.kind === "contract" ? " pts" : "%"}`],
+      c.kind === "security" && c.bench ? ` vs ${c.bench}` : ""));
+}
 function scoreText(c) {
   const up = c.score > 0, flat = c.score === 0;
   return h("span.score", null, flat ? null : h("i." + (up ? "up" : "down"), null, up ? "▲" : "▼"),
@@ -252,6 +269,58 @@ function balanceCols(root = document) {
   });
 }
 
+// ---------- Listen: the spoken brief. One audio element for the whole page, in the header and outside the redrawn
+// area, so playback carries on when the data refreshes or the reader changes tab. A posting shows a Listen control
+// only once its episode exists; "Play the latest" always means the newest posting that has one.
+const audio = $("#audio"), player = $("#player"), latestBtn = $("#latest");
+let PLAYING = null;
+const lenText = s => { s = Math.round(s || 0); return s < 60 ? `${s} sec` : `${Math.round(s / 60)} min`; };
+function icon(paused) {
+  return sv("svg", { viewBox: "0 0 12 12", class: "ic", "aria-hidden": "true" },
+    paused ? sv("path", { d: "M3 1.5v9l7.5-4.5z" }) : sv("path", { d: "M2.5 1.5h2.6v9H2.5zM6.9 1.5h2.6v9H6.9z" }));
+}
+const epName = d => (d.kind === "pulse" ? "The pulse" : "Daily brief") + " · " + fmtAt(d.at || d.date);
+const fillIn = d => (d.audio_info || {}).voice === "kokoro";
+function listen(d) {
+  if (PLAYING && PLAYING.id === d.id && audio.getAttribute("src")) { if (audio.paused) audio.play().catch(() => {}); else audio.pause(); return; }
+  PLAYING = d;
+  audio.src = d.audio;
+  $(".what", player).textContent = epName(d) + (fillIn(d) ? " · read by Kokoro, filling in for Qwen" : "");
+  player.hidden = false;
+  if ("mediaSession" in navigator && window.MediaMetadata) navigator.mediaSession.metadata = new MediaMetadata({ title: epName(d), artist: "Explosion Machine", album: "Intelligence news, for you, by us" });
+  audio.play().catch(() => {});
+  syncListen();
+}
+function syncListen() {
+  document.querySelectorAll("[data-ep]").forEach(b => {
+    const on = !!PLAYING && PLAYING.id === b.dataset.ep && !audio.paused;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", String(on));
+    const ic = b.querySelector(".ic"); if (ic) ic.replaceWith(icon(!on));
+  });
+}
+for (const ev of ["play", "pause", "ended", "emptied"]) audio.addEventListener(ev, syncListen);
+$(".px", player).addEventListener("click", () => { audio.pause(); audio.removeAttribute("src"); audio.load(); PLAYING = null; player.hidden = true; syncListen(); });
+function listenBtn(d) {
+  if (!d.audio) return null;
+  const s = (d.audio_info || {}).seconds;
+  return h("button.listen", { type: "button", "data-ep": d.id, "aria-pressed": "false", on: { click: () => listen(d) },
+    title: fillIn(d) ? "Read by Kokoro, filling in for Qwen" : null },
+    icon(true), d.kind === "pulse" ? "Listen to the pulse" : "Listen", s ? h("span.len", null, " · " + lenText(s)) : null,
+    fillIn(d) ? h("span.len", null, " · Kokoro") : null);
+}
+function setLatest() {
+  const d = (D.digests || []).find(x => x.audio);
+  latestBtn.hidden = !d;
+  if (!d) return;
+  latestBtn.dataset.ep = d.id;
+  latestBtn.onclick = () => listen(d);
+  latestBtn.setAttribute("aria-label", `Play the latest audio brief: ${epName(d)}`);
+  const s = (d.audio_info || {}).seconds;
+  latestBtn.replaceChildren(icon(true), h("span", null, "Play the latest"), s ? h("span.len", null, " · " + lenText(s)) : null);
+  syncListen();
+}
+
 // ---------- Brief
 let BRIEFS = 1, BRIEF_IO = null, KEEPING = false;
 function briefBody(d) {
@@ -268,7 +337,8 @@ function briefBody(d) {
 
   const lede = h("section.lede.hero", null, h("div", null,
     h("div.meta", null, h("span.badge." + a.verdict, null, VERDICT[a.verdict] || a.verdict),
-      h("span", null, (d.kind === "weekly" ? "Weekly review · " : d.kind === "audit" ? "Map audit · " : d.kind === "pulse" ? "Intraday update · " : "Daily brief · ") + fmtAt(d.at || d.date))),
+      h("span", null, (d.kind === "weekly" ? "Weekly review · " : d.kind === "audit" ? "Map audit · " : d.kind === "pulse" ? "Intraday update · " : "Daily brief · ") + fmtAt(d.at || d.date)),
+      listenBtn(d)),
     h("h1", null, a.headline), h("p.sum", null, rich(a.summary))),
     h("aside", null, why(a.so_what),
       runBits.length ? h("p.run", null, runBits.join(" · ")) : null,
@@ -340,7 +410,7 @@ function viewBrief() {
   const open = ((D.book || {}).calls || []).filter(c => c.status === "open");
   if (open.length) out.splice(1, 0, h("section.strip", null, h("h2.h", null, "Open calls"),
     h("div.striprow", null, open.map(c => h("a.stripcard", { href: "#calls", on: { click: e => { e.preventDefault(); goCall(c.id); } } },
-      h("span.view." + c.view, null, h("i", null, c.view === "underpriced" ? "▲" : "▼"), c.view), h("span.st", null, c.title), scoreText(c))))));
+      h("span.view." + c.view, null, h("i", null, c.view === "underpriced" ? "▲" : "▼"), c.view), h("span.st", null, c.title), sinceLine(c))))));
   // Earlier briefs follow, newest first, each drawn only when the reader reaches the end of the one before it.
   // A redraw while the page is open (new data) keeps as many as were already on screen.
   const older = h("div"), end = h("div.briefend");
@@ -705,6 +775,7 @@ function ingest(d) {
   for (const k of Object.keys(OUT)) OUT[k].sort((a, b) => b.strength - a.strength);
   setZone(d);
   $("#stamp").textContent = "Updated " + fmtAt(d.generated);
+  setLatest();
 }
 function load(first) {
   return fetch("data.json?t=" + Date.now(), { cache: "no-store" }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
@@ -713,6 +784,7 @@ function load(first) {
     const y = scrollY;
     ingest(d);
     route(!first);
+    syncListen();
     if (!first) scrollTo(0, y);
   });
 }
