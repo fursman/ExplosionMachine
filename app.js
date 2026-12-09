@@ -279,7 +279,7 @@ function icon(paused) {
   return sv("svg", { viewBox: "0 0 12 12", class: "ic", "aria-hidden": "true" },
     paused ? sv("path", { d: "M3 1.5v9l7.5-4.5z" }) : sv("path", { d: "M2.5 1.5h2.6v9H2.5zM6.9 1.5h2.6v9H6.9z" }));
 }
-const epName = d => (d.kind === "pulse" ? "The pulse" : "Daily brief") + " · " + fmtAt(d.at || d.date);
+const epName = d => (d.kind === "pulse" ? "The pulse" : d.kind === "weekly" ? "The week in review" : "Daily brief") + " · " + fmtAt(d.at || d.date);
 const fillIn = d => (d.audio_info || {}).voice === "kokoro";
 function listen(d) {
   if (PLAYING && PLAYING.id === d.id && audio.getAttribute("src")) { if (audio.paused) audio.play().catch(() => {}); else audio.pause(); return; }
@@ -306,7 +306,7 @@ function listenBtn(d) {
   const s = (d.audio_info || {}).seconds;
   return h("button.listen", { type: "button", "data-ep": d.id, "aria-pressed": "false", on: { click: () => listen(d) },
     title: fillIn(d) ? "Read by Kokoro, filling in for Qwen" : null },
-    icon(true), d.kind === "pulse" ? "Listen to the pulse" : "Listen", s ? h("span.len", null, " · " + lenText(s)) : null,
+    icon(true), d.kind === "pulse" ? "Listen to the pulse" : d.kind === "weekly" ? "Listen to the week in review" : "Listen", s ? h("span.len", null, " · " + lenText(s)) : null,
     fillIn(d) ? h("span.len", null, " · Kokoro") : null);
 }
 function setLatest() {
@@ -730,7 +730,7 @@ function viewAbout() {
       step("Before the open", "A full run finishes about an hour before US stock markets open, so calls exist before prices can be acted on."),
       step("Through the day", "Every hour or so a local model re-reads the news, rescans both prediction markets and re-marks every call. The frontier models are woken only when something big lands or a call needs a second look."),
       step("Before the close", "One of those passes is timed for the last hour of trading, so the page is current while there is still time to act."),
-      step("Sunday", "A weekly review audits map nodes against sources and writes guidance for the local model."))),
+      step("Sunday", "A weekly review audits map nodes against sources and writes guidance for the local model. Sunday's episode is the week in review."))),
     h("section", null, h("h2.h", null, "What a run does"), h("div.card", null,
       step("1. Read", "A few thousand new items from arXiv, lab and journal feeds, preprint servers and news search."),
       step("2. Filter", "A small model screens every headline, scores what survives and passes the best few dozen on. It is normally a local open-weight model, with a light hosted model standing in when that machine is unavailable. It learns from what the analyst used the day before."),
