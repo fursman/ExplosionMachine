@@ -300,6 +300,13 @@ function syncListen() {
   });
 }
 for (const ev of ["play", "pause", "ended", "emptied"]) audio.addEventListener(ev, syncListen);
+// What gets listened to, for Google Analytics (the tag is in index.html; without it these do nothing): one event when
+// an episode really starts playing, one when it is heard to the end, one when the podcast feed link is followed.
+function track(name, params) { try { if (window.gtag) window.gtag("event", name, params || {}); } catch (e) { /* never break the page */ } }
+const HEARD = new Set();
+audio.addEventListener("playing", () => { if (PLAYING && !HEARD.has(PLAYING.id)) { HEARD.add(PLAYING.id); track("episode_play", { episode: PLAYING.id, episode_kind: PLAYING.kind || "daily" }); } });
+audio.addEventListener("ended", () => { if (PLAYING) track("episode_complete", { episode: PLAYING.id, episode_kind: PLAYING.kind || "daily" }); });
+if (feedLink) feedLink.addEventListener("click", () => track("podcast_feed_click"));
 $(".px", player).addEventListener("click", () => { audio.pause(); audio.removeAttribute("src"); audio.load(); PLAYING = null; player.hidden = true; syncListen(); });
 function listenBtn(d) {
   if (!d.audio) return null;
