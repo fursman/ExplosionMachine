@@ -5,7 +5,7 @@
     <link>https://explosionmachine.com/</link>
     <description>A short spoken news brief about artificial intelligence and what it is unlocking: compute and energy, mathematics, physics, biology, security and the economy. A new episode most mornings, the week in review on Sundays, and now and then a shorter midday update called the pulse. Each one is compiled from public sources, written and read aloud by AI models, and is not checked by a person. It reports the news and what follows from it, not predictions or trading calls. Intelligence news, for you, by us.</description>
     <language>en</language>
-    <lastBuildDate>Mon, 14 Dec 2026 12:38:58 GMT</lastBuildDate>
+    <lastBuildDate>Tue, 15 Dec 2026 12:28:04 GMT</lastBuildDate>
     <generator>Explosion Machine (feed.py)</generator>
     <atom:link href="https://explosionmachine.com/feed.xml" rel="self" type="application/rss+xml"/>
     <itunes:author>Explosion Machine</itunes:author>
@@ -27,6 +27,24 @@
     <itunes:type>episodic</itunes:type>
     <podcast:guid>b36c8609-3e26-5da3-b89d-0768f656f3cb</podcast:guid>
     <podcast:medium>podcast</podcast:medium>
+    <item>
+      <title>Nvidia is reported to halt China shipments of export-compliant AI chips; Oracle cloud revenue up 80% with $30.8B of capital spending</title>
+      <itunes:title>Nvidia is reported to halt China shipments of export-compliant AI chips; Oracle cloud revenue up 80% with $30.8B of capital spending</itunes:title>
+      <description>Reuters reports, citing sources, that Nvidia has stopped shipping several AI chips to China even though they comply with US export rules. Nvidia has not confirmed it.
+
+Oracle reported cloud revenue up 80% to $14.3 billion, with capital spending of $30.8 billion, and said its build-out is funded through 2030.
+
+Separately, Reuters data show a new wave of AI-driven intrusions at US space, energy and patent agencies, and a preprint counts 191 flaws found in a week in China's candidate encryption schemes, many with AI help.
+
+Compiled from public sources and read by AI; not checked by a person. Not advice. The full brief, with sources: https://explosionmachine.com/</description>
+      <link>https://explosionmachine.com/</link>
+      <guid isPermaLink="false">2026-12-15T0515</guid>
+      <pubDate>Tue, 15 Dec 2026 12:28:04 GMT</pubDate>
+      <enclosure url="https://explosionmachine.com/audio/2026-12-15T0515.mp3" length="4226502" type="audio/mpeg"/>
+      <itunes:duration>5:52</itunes:duration>
+      <itunes:episodeType>full</itunes:episodeType>
+      <itunes:explicit>false</itunes:explicit>
+    </item>
     <item>
       <title>Quiet morning: Anthropic bars all customers from code-breaking research with Claude; a new US quantum export rule is unconfirmed</title>
       <itunes:title>Quiet morning: Anthropic bars all customers from code-breaking research with Claude; a new US quantum export rule is unconfirmed</itunes:title>
