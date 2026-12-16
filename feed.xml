@@ -5,7 +5,7 @@
     <link>https://explosionmachine.com/</link>
     <description>A short spoken news brief about artificial intelligence and what it is unlocking: compute and energy, mathematics, physics, biology, security and the economy. A new episode most mornings, the week in review on Sundays, and now and then a shorter midday update called the pulse. Each one is compiled from public sources, written and read aloud by AI models, and is not checked by a person. It reports the news and what follows from it, not predictions or trading calls. Intelligence news, for you, by us.</description>
     <language>en</language>
-    <lastBuildDate>Wed, 16 Dec 2026 12:32:46 GMT</lastBuildDate>
+    <lastBuildDate>Wed, 16 Dec 2026 14:59:25 GMT</lastBuildDate>
     <generator>Explosion Machine (feed.py)</generator>
     <atom:link href="https://explosionmachine.com/feed.xml" rel="self" type="application/rss+xml"/>
     <itunes:author>Explosion Machine</itunes:author>
@@ -27,6 +27,24 @@
     <itunes:type>episodic</itunes:type>
     <podcast:guid>b36c8609-3e26-5da3-b89d-0768f656f3cb</podcast:guid>
     <podcast:medium>podcast</podcast:medium>
+    <item>
+      <title>12/16/2026: The pulse: Four state attorneys general sue OpenAI, Anthropic, Google, Meta and SpaceX, asking a federal judge to halt training of new frontier models</title>
+      <itunes:title>12/16/2026: The pulse: Four state attorneys general sue OpenAI, Anthropic, Google, Meta and SpaceX, asking a federal judge to halt training of new frontier models</itunes:title>
+      <description>Rhode Island, New Mexico, Kentucky and New Hampshire filed suit this morning in federal court in Rhode Island, with a motion for a preliminary injunction that would bar the American defendants from training or releasing new frontier models until independent assessment shows them safe. No judge has ruled and no hearing date is reported.
+
+Separately, a preprint posted today claims a classical algorithm that solves elliptic curve discrete logarithms in subexponential time. It is one day old and unreviewed, and at its stated constant it would not weaken the 256-bit curves in common use.
+
+Caixin adds a second source for Nvidia suspending several AI chip models to China.
+
+Compiled from public sources and read by AI; not checked by a person. Not advice. The full brief, with sources: https://explosionmachine.com/</description>
+      <link>https://explosionmachine.com/</link>
+      <guid isPermaLink="false">2026-12-16T0745</guid>
+      <pubDate>Wed, 16 Dec 2026 14:59:25 GMT</pubDate>
+      <enclosure url="https://explosionmachine.com/audio/2026-12-16T0745.mp3" length="857190" type="audio/mpeg"/>
+      <itunes:duration>1:11</itunes:duration>
+      <itunes:episodeType>full</itunes:episodeType>
+      <itunes:explicit>false</itunes:explicit>
+    </item>
     <item>
       <title>12/16/2026: US chip export rules cut Oracle's contract backlog to $638B from $664B; Lutnick faces senators tomorrow over China chip sales</title>
       <itunes:title>12/16/2026: US chip export rules cut Oracle's contract backlog to $638B from $664B; Lutnick faces senators tomorrow over China chip sales</itunes:title>
