@@ -5,7 +5,7 @@
     <link>https://explosionmachine.com/</link>
     <description>A short spoken news brief about artificial intelligence and what it is unlocking: compute and energy, mathematics, physics, biology, security and the economy. A new episode most mornings, the week in review on Sundays, and now and then a shorter midday update called the pulse. Each one is compiled from public sources, written and read aloud by AI models, and is not checked by a person. It reports the news and what follows from it, not predictions or trading calls. Intelligence news, for you, by us.</description>
     <language>en</language>
-    <lastBuildDate>Wed, 16 Dec 2026 14:59:25 GMT</lastBuildDate>
+    <lastBuildDate>Thu, 17 Dec 2026 12:30:50 GMT</lastBuildDate>
     <generator>Explosion Machine (feed.py)</generator>
     <atom:link href="https://explosionmachine.com/feed.xml" rel="self" type="application/rss+xml"/>
     <itunes:author>Explosion Machine</itunes:author>
@@ -27,6 +27,22 @@
     <itunes:type>episodic</itunes:type>
     <podcast:guid>b36c8609-3e26-5da3-b89d-0768f656f3cb</podcast:guid>
     <podcast:medium>podcast</podcast:medium>
+    <item>
+      <title>12/17/2026 - DeepMind's AI proves key security properties of Signal's compiled code in Lean; Lutnick faces senators today over Nvidia chips</title>
+      <itunes:title>12/17/2026 - DeepMind's AI proves key security properties of Signal's compiled code in Lean; Lutnick faces senators today over Nvidia chips</itunes:title>
+      <description>A Google DeepMind preprint reports that AI agents wrote about 4 million lines of machine-checked proof covering key security properties of libsignal, the library behind Signal's encryption, at the level of compiled machine code. That is the first specific demonstration of AI-written proofs for widely used security software, and it moves Formally verified software at scale from early signs to demonstrated.
+
+Separately, a second cryptographer has built on this week's claimed faster attack on elliptic-curve cryptography; commentators say it is still impractical as written. Commerce Secretary Lutnick testifies to the Senate today amid reports of large-scale diversion of Nvidia chips to China, and two US grid operators are moving to delay data-center processes.
+
+Compiled from public sources and read by AI; not checked by a person. Not advice. The full brief, with sources: https://explosionmachine.com/</description>
+      <link>https://explosionmachine.com/</link>
+      <guid isPermaLink="false">2026-12-17T0515</guid>
+      <pubDate>Thu, 17 Dec 2026 12:30:50 GMT</pubDate>
+      <enclosure url="https://explosionmachine.com/audio/2026-12-17T0515.mp3" length="4564326" type="audio/mpeg"/>
+      <itunes:duration>6:20</itunes:duration>
+      <itunes:episodeType>full</itunes:episodeType>
+      <itunes:explicit>false</itunes:explicit>
+    </item>
     <item>
       <title>12/16/2026 - The pulse: Four state attorneys general sue OpenAI, Anthropic, Google, Meta and SpaceX, asking a federal judge to halt training of new frontier models</title>
       <itunes:title>12/16/2026 - The pulse: Four state attorneys general sue OpenAI, Anthropic, Google, Meta and SpaceX, asking a federal judge to halt training of new frontier models</itunes:title>
