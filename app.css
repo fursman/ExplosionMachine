@@ -129,7 +129,12 @@ section + section, .lede + section, .lede + .cols, .strip, .cols { margin-top: 4
 .stats + .sub { margin-top: 12px; }
 /* the record page's curves: each its own row below the figures, as wide as the page allows */
 .charts { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); margin-top: 24px; }
-.charts + section { margin-top: 40px; }
+.charts + section, .read + section { margin-top: 40px; }
+.read { margin-top: var(--gap); }
+.read p:not(.at) { font-size: 15px; line-height: 1.6; text-wrap: pretty; }
+.read p + p { margin-top: 10px; }
+/* the opening paragraph of the record and about pages runs the full width of the page */
+.maphead.wide p, .lede .sum.wide { max-width: none; }
 
 /* stat tiles (portfolio-style separate cards, used on the record page charts) */
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--gap); }

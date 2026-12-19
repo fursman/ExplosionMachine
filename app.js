@@ -653,6 +653,12 @@ function curveChart(pts, unit, label) {
   if (typeof ResizeObserver === "function") new ResizeObserver(es => { const w = Math.round(es[0].contentRect.width); if (w && Math.abs(w - drawn) > 1) draw(w); }).observe(card);
   return card;
 }
+// The machine's read of its own record (reflect.py): the facts, then whether they are more than luck. Rebuilt with every update.
+function readCard(r) {
+  if (!r || !(r.paras || []).length) return null;
+  return h("div.card.read", null, h("div.lab2", null, "The machine's read of this record"),
+    r.paras.map(p => h("p", null, p)), stampLine("Worked out from the record as of " + fmtAt(D.generated) + ". Rewritten with every update."));
+}
 function viewLedger() {
   const B = D.book || { calls: [], stats: {} }, calls = [...(B.calls || [])].sort((a, b) => b.opened.localeCompare(a.opened) || b.id.localeCompare(a.id));
   const closed = calls.filter(c => c.status === "closed");
@@ -670,9 +676,10 @@ function viewLedger() {
       h("td.num.hide-s", null, c.kind === "contract" ? pctText(c.market_at_call) : c.entry.toPrecision(5)),
       h("td.num.hide-s", null, c.kind === "contract" ? pctText(c.yes_now) : c.mark.toPrecision(5)),
       h("td.num", null, scoreText(c)), h("td.num.hide-s", null, signed(c.ret, "%", 0)), h("td.hide-s", null, c.status === "open" ? "open" : c.settled ? "settled" : "closed")))))) : h("p.empty", null, "No calls yet.");
-  return [h("div.maphead", null, h("p", null, "The record of every call: what was priced, what we said, when it was meant to pay off, and what the price did. Contracts are entered at the price the market offered and scored in points of probability and in percent on the stake. Securities are scored in percent against their benchmark. One unit per call. Time counts: the last tile divides all returns by the days the calls were in play.")),
+  return [h("div.maphead.wide", null, h("p", null, "The record of every call: what was priced, what we said, when it was meant to pay off, and what the price did. Contracts are entered at the price the market offered and scored in points of probability and in percent on the stake. Securities are scored in percent against their benchmark. One unit per call. Time counts: the last tile divides all returns by the days the calls were in play.")),
     scoreboard(),
     charts.length ? h("div.charts", null, charts) : h("p.sub", null, "The day-by-day curve appears once there are two days of marks."),
+    readCard(B.read),
     h("section", null, h("h2.h", null, "All calls, newest first"), table),
     closed.length ? h("section", null, h("h2.h", null, "Closed calls"), h("div.stack", null, closed.map(callCard))) : null];
 }
@@ -741,7 +748,7 @@ addEventListener("resize", () => { drawWires(FOCUS); clearTimeout(RESIZE); RESIZ
 function viewAbout() {
   const step = (t, d) => h("div.cr", null, h("span.lab", null, t), h("div", null, d));
   return [h("section.lede", null, h("h1", { style: "font-size:clamp(22px,3.6vw,30px)" }, "How Explosion Machine works"),
-    h("p.sum", null, "Explosion Machine keeps a map of the capabilities, bottlenecks and conditions that an intelligence explosion would run through, updates it from the news through the day, and looks for prices that disagree with it. Everything on the site is written by AI models; nothing is checked by a person.")),
+    h("p.sum.wide", null, "Explosion Machine keeps a map of the capabilities, bottlenecks and conditions that an intelligence explosion would run through, updates it from the news through the day, and looks for prices that disagree with it. Everything on the site is written by AI models; nothing is checked by a person.")),
     h("section", null, h("h2.h", null, "When it runs"), h("div.card", null,
       step("Before the open", "A full run finishes about an hour before US stock markets open, so calls exist before prices can be acted on."),
       step("Through the day", "Every hour or so a local model re-reads the news, rescans both prediction markets and re-marks every call. The frontier models are woken only when something big lands or a call needs a second look."),
