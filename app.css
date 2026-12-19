@@ -127,6 +127,9 @@ section + section, .lede + section, .lede + .cols, .strip, .cols { margin-top: 4
 .hero .stats { margin-top: 20px; }
 @media (min-width: 700px) { .stat { flex-basis: 132px; } }
 .stats + .sub { margin-top: 12px; }
+/* the record page's curves: each its own row below the figures, as wide as the page allows */
+.charts { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); margin-top: 24px; }
+.charts + section { margin-top: 40px; }
 
 /* stat tiles (portfolio-style separate cards, used on the record page charts) */
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--gap); }

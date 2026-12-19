@@ -628,21 +628,30 @@ function viewWatch() {
 // ---------- Ledger
 function curveChart(pts, unit, label) {
   if (pts.length < 2) return null;
-  const W = 520, H = 150, pad = { l: 44, r: 16, t: 14, b: 24 };
-  const vals = pts.map(p => p[1]).concat([0]); let lo = Math.min(...vals), hi = Math.max(...vals); const m = (hi - lo || 1) * 0.15; lo -= m; hi += m;
-  const X = i => pad.l + (W - pad.l - pad.r) * i / (pts.length - 1), Y = v => pad.t + (H - pad.t - pad.b) * (1 - (v - lo) / (hi - lo));
-  const svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, class: "curve", role: "img", "aria-label": label });
-  for (const v of [lo + m, 0, hi - m]) svg.append(sv("line", { x1: pad.l, x2: W - pad.r, y1: Y(v), y2: Y(v), stroke: v === 0 ? "var(--axis)" : "var(--hair)", "stroke-width": 1 }),
-    sv("text", { x: pad.l - 6, y: Y(v) + 4, class: "sp-lab", "text-anchor": "end" }, signed(v, unit, 0)));
-  svg.append(sv("path", { d: pts.map((p, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(""), fill: "none", stroke: "var(--accent)", "stroke-width": 2, "stroke-linejoin": "round" }),
-    sv("circle", { cx: X(pts.length - 1), cy: Y(pts[pts.length - 1][1]), r: 4, fill: "var(--accent)", stroke: "var(--surface)", "stroke-width": 2 }),
-    sv("text", { x: pad.l, y: H - 6, class: "sp-lab" }, fmtDate(pts[0][0])), sv("text", { x: W - pad.r, y: H - 6, class: "sp-lab", "text-anchor": "end" }, fmtDate(pts[pts.length - 1][0])));
-  const dot = sv("circle", { r: 4, fill: "var(--ink)", stroke: "var(--surface)", "stroke-width": 2, visibility: "hidden" }); svg.append(dot);
-  svg.addEventListener("mousemove", e => { const r = svg.getBoundingClientRect(), x = (e.clientX - r.left) * W / r.width, i = Math.max(0, Math.min(pts.length - 1, Math.round((x - pad.l) / (W - pad.l - pad.r) * (pts.length - 1))));
-    dot.setAttribute("cx", X(i)); dot.setAttribute("cy", Y(pts[i][1])); dot.setAttribute("visibility", "visible");
-    tip.replaceChildren(h("b", null, signed(pts[i][1], unit)), `${fmtDate(pts[i][0])} · ${plural(pts[i][2], "call")}`); tip.hidden = false; tip.style.left = Math.min(e.clientX + 12, innerWidth - 160) + "px"; tip.style.top = (e.clientY - 44) + "px"; });
-  svg.addEventListener("mouseleave", () => { dot.setAttribute("visibility", "hidden"); hideTip(); });
-  return h("div.card", null, h("div.lab2", null, label), svg);
+  // Its own full-width row. Drawn at the row's real width, so the type stays the same size on a phone and on a wide screen.
+  const card = h("div.card", null, h("div.lab2", null, label));
+  let svg = null, drawn = 0;
+  const draw = width => {
+    const W = Math.max(260, Math.round(width)), H = W < 600 ? 170 : 240, pad = { l: 48, r: 16, t: 14, b: 26 };
+    const vals = pts.map(p => p[1]).concat([0]); let lo = Math.min(...vals), hi = Math.max(...vals); const m = (hi - lo || 1) * 0.15; lo -= m; hi += m;
+    const X = i => pad.l + (W - pad.l - pad.r) * i / (pts.length - 1), Y = v => pad.t + (H - pad.t - pad.b) * (1 - (v - lo) / (hi - lo));
+    const s = sv("svg", { viewBox: `0 0 ${W} ${H}`, class: "curve", role: "img", "aria-label": label });
+    for (const v of [lo + m, 0, hi - m]) s.append(sv("line", { x1: pad.l, x2: W - pad.r, y1: Y(v), y2: Y(v), stroke: v === 0 ? "var(--axis)" : "var(--hair)", "stroke-width": 1 }),
+      sv("text", { x: pad.l - 6, y: Y(v) + 4, class: "sp-lab", "text-anchor": "end" }, signed(v, unit, 0)));
+    s.append(sv("path", { d: pts.map((p, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(""), fill: "none", stroke: "var(--accent)", "stroke-width": 2, "stroke-linejoin": "round" }),
+      sv("circle", { cx: X(pts.length - 1), cy: Y(pts[pts.length - 1][1]), r: 4, fill: "var(--accent)", stroke: "var(--surface)", "stroke-width": 2 }),
+      sv("text", { x: pad.l, y: H - 6, class: "sp-lab" }, fmtDate(pts[0][0])), sv("text", { x: W - pad.r, y: H - 6, class: "sp-lab", "text-anchor": "end" }, fmtDate(pts[pts.length - 1][0])));
+    const dot = sv("circle", { r: 4, fill: "var(--ink)", stroke: "var(--surface)", "stroke-width": 2, visibility: "hidden" }); s.append(dot);
+    s.addEventListener("mousemove", e => { const r = s.getBoundingClientRect(), x = (e.clientX - r.left) * W / r.width, i = Math.max(0, Math.min(pts.length - 1, Math.round((x - pad.l) / (W - pad.l - pad.r) * (pts.length - 1))));
+      dot.setAttribute("cx", X(i)); dot.setAttribute("cy", Y(pts[i][1])); dot.setAttribute("visibility", "visible");
+      tip.replaceChildren(h("b", null, signed(pts[i][1], unit)), `${fmtDate(pts[i][0])} · ${plural(pts[i][2], "call")}`); tip.hidden = false; tip.style.left = Math.min(e.clientX + 12, innerWidth - 160) + "px"; tip.style.top = (e.clientY - 44) + "px"; });
+    s.addEventListener("mouseleave", () => { dot.setAttribute("visibility", "hidden"); hideTip(); });
+    if (svg) svg.replaceWith(s); else card.append(s);
+    svg = s; drawn = W;
+  };
+  draw(720);
+  if (typeof ResizeObserver === "function") new ResizeObserver(es => { const w = Math.round(es[0].contentRect.width); if (w && Math.abs(w - drawn) > 1) draw(w); }).observe(card);
+  return card;
 }
 function viewLedger() {
   const B = D.book || { calls: [], stats: {} }, calls = [...(B.calls || [])].sort((a, b) => b.opened.localeCompare(a.opened) || b.id.localeCompare(a.id));
@@ -663,7 +672,7 @@ function viewLedger() {
       h("td.num", null, scoreText(c)), h("td.num.hide-s", null, signed(c.ret, "%", 0)), h("td.hide-s", null, c.status === "open" ? "open" : c.settled ? "settled" : "closed")))))) : h("p.empty", null, "No calls yet.");
   return [h("div.maphead", null, h("p", null, "The record of every call: what was priced, what we said, when it was meant to pay off, and what the price did. Contracts are entered at the price the market offered and scored in points of probability and in percent on the stake. Securities are scored in percent against their benchmark. One unit per call. Time counts: the last tile divides all returns by the days the calls were in play.")),
     scoreboard(),
-    charts.length ? h("div.cols", { style: "margin:0 0 24px" }, charts) : h("p.sub", null, "The day-by-day curve appears once there are two days of marks."),
+    charts.length ? h("div.charts", null, charts) : h("p.sub", null, "The day-by-day curve appears once there are two days of marks."),
     h("section", null, h("h2.h", null, "All calls, newest first"), table),
     closed.length ? h("section", null, h("h2.h", null, "Closed calls"), h("div.stack", null, closed.map(callCard))) : null];
 }
