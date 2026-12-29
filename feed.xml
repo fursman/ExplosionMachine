@@ -5,7 +5,7 @@
     <link>https://explosionmachine.com/</link>
     <description>A short spoken news brief about artificial intelligence and what it is unlocking: compute and energy, mathematics, physics, biology, security and the economy. A new episode most mornings, the week in review on Sundays, and now and then a shorter midday update called the pulse. Each one is compiled from public sources, written and read aloud by AI models, and is not checked by a person. It reports the news and what follows from it, not predictions or trading calls. Intelligence news, for you, by us.</description>
     <language>en</language>
-    <lastBuildDate>Mon, 28 Dec 2026 12:28:00 GMT</lastBuildDate>
+    <lastBuildDate>Tue, 29 Dec 2026 13:28:45 GMT</lastBuildDate>
     <generator>Explosion Machine (feed.py)</generator>
     <atom:link href="https://explosionmachine.com/feed.xml" rel="self" type="application/rss+xml"/>
     <itunes:author>Explosion Machine</itunes:author>
@@ -27,6 +27,22 @@
     <itunes:type>episodic</itunes:type>
     <podcast:guid>b36c8609-3e26-5da3-b89d-0768f656f3cb</podcast:guid>
     <podcast:medium>podcast</podcast:medium>
+    <item>
+      <title>12/29/2026 - Daily brief</title>
+      <itunes:title>12/29/2026 - Daily brief</itunes:title>
+      <description>A preprint says AI coding agents, supervised by two designers, took a small AI chip from specification to factory-ready design in three days, and the finished silicon worked. It is the authors' own account of a very small chip on an older process.
+
+Elsewhere, the cost of insuring Oracle and SoftBank debt is reported to have jumped, and a preprint shows a way to blind a common type of AI safety monitor. The US chip export bill is still due to become law around 1 January without Trump's signature.
+
+Compiled from public sources and read by AI; not checked by a person. Not advice. The full brief, with sources: https://explosionmachine.com/</description>
+      <link>https://explosionmachine.com/</link>
+      <guid isPermaLink="false">2026-12-29T0515</guid>
+      <pubDate>Tue, 29 Dec 2026 13:28:45 GMT</pubDate>
+      <enclosure url="https://explosionmachine.com/audio/2026-12-29T0515.mp3" length="3339462" type="audio/mpeg"/>
+      <itunes:duration>4:38</itunes:duration>
+      <itunes:episodeType>full</itunes:episodeType>
+      <itunes:explicit>false</itunes:explicit>
+    </item>
     <item>
       <title>12/28/2026 - Quiet Monday morning: Singapore charges Megaspeed over Nvidia servers; US chip export bill still due to become law around January 1</title>
       <itunes:title>12/28/2026 - Quiet Monday morning: Singapore charges Megaspeed over Nvidia servers; US chip export bill still due to become law around January 1</itunes:title>
