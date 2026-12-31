@@ -209,6 +209,13 @@
    "url": "https://github.com/fursman/ExplosionMachine/releases/download/audio-2026-12/2026-12-30T0515.mp3",
    "bytes": 3267750,
    "sha256": "8061ce84dfe334f1b616fc593418ec392776636b19fb1c155c8bd948333cc24a"
+  },
+  {
+   "file": "2026-12-31T0515.mp3",
+   "tag": "audio-2026-12",
+   "url": "https://github.com/fursman/ExplosionMachine/releases/download/audio-2026-12/2026-12-31T0515.mp3",
+   "bytes": 4045638,
+   "sha256": "5769551ed86bb4114746ddc316258a659db197a10bd298ebed866ac25a2952bd"
   }
  ]
 }
